@@ -13,14 +13,14 @@ import (
 	"github.com/Randy122-reso/Billas-Nodara-NMS/internal/support"
 )
 
-// Env menyimpan seluruh konfigurasi v1.0 tahap 1 (inti uang + UI + handler).
+// Env menyimpan seluruh konfigurasi v1.0 tahap 1 + Modul 9 (BurstCalc).
 type Env struct {
-	AppEnv        string // development | production
-	AppDebug      bool
-	AppURL        string
-	ListenAddr    string
-	DBPath        string
-	LogLevel      string
+	AppEnv     string // development | production
+	AppDebug   bool
+	AppURL     string
+	ListenAddr string
+	DBPath     string
+	LogLevel   string
 	AutoMigrate   bool
 	WorkerEnabled bool
 
@@ -57,49 +57,52 @@ type Env struct {
 	PaymentDefaultGateway string
 	PaymentFallbackChain  []string
 
-	TripayMode        string
-	TripayAPIKey      string
-	TripayPrivateKey  string
+	TripayMode         string
+	TripayAPIKey       string
+	TripayPrivateKey   string
 	TripayMerchantCode string
 
-	MidtransMode          string
-	MidtransServerKey     string
+	MidtransMode            string
+	MidtransServerKey       string
 	MidtransSignatureSecret string
 
-	XenditMode        string
-	XenditSecretKey   string
+	XenditMode         string
+	XenditSecretKey    string
 	XenditWebhookToken string
 
-	DuitkuMode        string
+	DuitkuMode         string
 	DuitkuMerchantCode string
-	DuitkuAPIKey      string
+	DuitkuAPIKey       string
 
-	QrisStaticEnabled     bool
-	QrisStaticPayload     string
-	QrisStaticUniqueCode  bool
-	QrisDynamicPoster     bool
-	PosterBrand           string
-	PosterShowNMID        bool
-	PosterShowBase        bool
-	PosterShowUnique      bool
-	PosterLogo            string
+	QrisStaticEnabled        bool
+	QrisStaticPayload        string
+	QrisStaticUniqueCode     bool
+	QrisDynamicPoster        bool
+	PosterBrand              string
+	PosterShowNMID           bool
+	PosterShowBase           bool
+	PosterShowUnique         bool
+	PosterLogo               string
 	PosterRequirePayloadProd bool
-	QrisFixedCodeEnabled  bool
-	QrisFixedCodeMin      int
-	QrisFixedCodeMax      int
-	QrisQuarantineDays    int
-	QrisClaimEnabled      bool
-	QrisListenerEnabled   bool
-	QrisNotificationHMAC  string
+	QrisFixedCodeEnabled     bool
+	QrisFixedCodeMin         int
+	QrisFixedCodeMax         int
+	QrisQuarantineDays       int
+	QrisClaimEnabled         bool
+	QrisListenerEnabled      bool
+	QrisNotificationHMAC     string
 
 	// Flag modul tahap berikutnya; hanya dibaca untuk /ready dan menu.
-	FeatureWebhookSimulator bool
-	FeatureAPITester        bool
-	FeatureBurstCalc        bool
-	FeatureBurstCalcApply   bool
-	FeatureNodara           bool
-	FeatureZeroTier         bool
-	ZeroTierAllowedSources  []string
+	BurstCalcRequirePassword bool
+	BurstCalcMaxPresets      int
+	BurstCalcTargetCacheSec  int
+	FeatureWebhookSimulator  bool
+	FeatureAPITester         bool
+	FeatureBurstCalc         bool
+	FeatureBurstCalcApply    bool
+	FeatureNodara            bool
+	FeatureZeroTier          bool
+	ZeroTierAllowedSources   []string
 }
 
 func getStr(m map[string]string, key, def string) string {
@@ -252,6 +255,10 @@ func loadFrom(m map[string]string) *Env {
 	e.QrisListenerEnabled = getBool(m, "FEATURE_QRIS_NOTIFICATION_LISTENER", false)
 	e.QrisNotificationHMAC = getStr(m, "QRIS_NOTIFICATION_HMAC_SECRET", "")
 
+	e.BurstCalcRequirePassword = getBool(m, "BURSTCALC_APPLY_REQUIRE_PASSWORD", true)
+	e.BurstCalcMaxPresets = getInt(m, "BURSTCALC_MAX_USER_PRESETS", 100)
+	e.BurstCalcTargetCacheSec = getInt(m, "BURSTCALC_TARGET_CACHE_SECONDS", 10)
+
 	e.FeatureWebhookSimulator = getBool(m, "FEATURE_WEBHOOK_SIMULATOR", false)
 	e.FeatureAPITester = getBool(m, "FEATURE_API_TESTER", false)
 	e.FeatureBurstCalc = getBool(m, "FEATURE_BURSTCALC", true)
@@ -298,6 +305,18 @@ func (e *Env) Validate() error {
 	}
 	if e.WifiPasswordLen < 8 {
 		return fmt.Errorf("WIFI_PASSWORD_LENGTH minimal 8")
+	}
+	if e.FeatureBurstCalcApply && !e.FeatureBurstCalc {
+		return fmt.Errorf("FEATURE_BURSTCALC_APPLY=true saat FEATURE_BURSTCALC=false adalah konfigurasi tidak masuk akal")
+	}
+	if !e.BurstCalcRequirePassword && e.IsProduction() {
+		return fmt.Errorf("BURSTCALC_APPLY_REQUIRE_PASSWORD=false hanya boleh di development/staging")
+	}
+	if e.BurstCalcMaxPresets < 1 || e.BurstCalcMaxPresets > 500 {
+		return fmt.Errorf("BURSTCALC_MAX_USER_PRESETS harus 1-500, dapat %d", e.BurstCalcMaxPresets)
+	}
+	if e.BurstCalcTargetCacheSec < 0 || e.BurstCalcTargetCacheSec > 60 {
+		return fmt.Errorf("BURSTCALC_TARGET_CACHE_SECONDS harus 0-60, dapat %d", e.BurstCalcTargetCacheSec)
 	}
 	return nil
 }
