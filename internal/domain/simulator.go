@@ -66,7 +66,14 @@ func (s *SimulatorService) Dispatch(ctx context.Context, provider string, target
 	}
 
 	// Bangun webhook sintetis per provider.
-	sim, ev, err := s.build(provider, merchantRef, amount, event, mode)
+	var sim *SimulatedWebhook
+	var ev *WebhookEvent
+	switch provider {
+	case "tripay", "midtrans", "xendit", "duitku":
+		sim, ev, err = s.build(provider, merchantRef, amount, event, mode)
+	default:
+		return nil, ErrNotFound
+	}
 	if err != nil {
 		return nil, err
 	}
@@ -79,6 +86,9 @@ func (s *SimulatorService) Dispatch(ctx context.Context, provider string, target
 			// Signature tidak valid (konfigurasi env berubah dsb): catat gagal.
 			return s.recordRun(ctx, provider, target, event, mode, sim, procErr.Error(), actorID, ip)
 		}
+	} else {
+		// Bypass: header penanda, event dibangun langsung tanpa verifikasi signature.
+		sim.Headers.Set("X-Billas-Simulated", "1")
 	}
 	duplicate, procErr = s.S.Webhook.Process(ctx, ev, sim.RawBody)
 
@@ -89,9 +99,6 @@ func (s *SimulatorService) Dispatch(ctx context.Context, provider string, target
 		} else {
 			outcome = "error"
 		}
-	}
-	if duplicate {
-		outcome = "duplicate"
 	}
 	respMasked := fmt.Sprintf(`{"duplicate":%v,"outcome":%q,"event_key":%q}`, duplicate, outcome, ev.EventKey)
 
@@ -132,7 +139,7 @@ func (s *SimulatorService) build(provider, merchantRef string, amount int64, eve
 	sim := &SimulatedWebhook{Provider: provider, Headers: h}
 
 	if mode == "bypass" {
-		// Event langsung; signature tidak dipakai. Handler menandai simulated.
+		// Event langsung; signature tidak dipakai.
 		ev := &WebhookEvent{
 			Provider:      provider,
 			EventKey:      provider + ":sim-" + ref + ":" + event + ":" + fmt.Sprint(amount),
@@ -189,13 +196,13 @@ func (s *SimulatorService) build(provider, merchantRef string, amount int64, eve
 		gross := strconv.FormatInt(amount, 10)
 		orderID := merchantRef
 		mac := sha512.Sum512([]byte(orderID + sc + gross + secret))
-		sig := hex.EncodeToString(mac[:])
 		body := map[string]any{
-			"signature_key": sig, "order_id": orderID,
+			"signature_key": hex.EncodeToString(mac[:]), "order_id": orderID,
 			"status_code": sc, "gross_amount": gross, "transaction_status": status,
 			"payment_type": "simulated", "transaction_time": now, "transaction_id": "sim-" + ref,
 		}
 		raw, _ := json.Marshal(body)
+		sig := body["signature_key"].(string)
 		sim.RawBody = raw
 		sim.SignatureMasked = maskSecret(sig)
 		return sim, nil, nil
@@ -266,10 +273,14 @@ func simStatusTripay(event string) string {
 func (s *SimulatorService) recordRun(ctx context.Context, provider string, target SimTarget, event, mode string, sim *SimulatedWebhook, responseMasked string, actorID int64, ip string) (map[string]any, error) {
 	reqMasked := fmt.Sprintf(`{"provider":%q,"target_type":%q,"target_id":%d,"event":%q,"mode":%q}`,
 		provider, target.Type, target.ID, event, mode)
+	status := "recorded"
+	if !jsonValid(responseMasked) {
+		status = "failed"
+	}
 	res, err := s.DB.Write.ExecContext(ctx, `INSERT INTO simulator_runs
 		(admin_user_id,provider,target_type,target_id,event,mode,status,request_masked,response_masked,signature_masked,created_at)
-		VALUES(?,?,?,?,?,?, 'recorded',?,?,?)`,
-		actorID, provider, target.Type, target.ID, event, mode,
+		VALUES(?,?,?,?,?,?,?,?,?,?,?)`,
+		actorID, provider, target.Type, target.ID, event, mode, status,
 		reqMasked, responseMasked, sim.SignatureMasked, support.NowStr())
 	if err != nil {
 		return nil, err
@@ -313,6 +324,11 @@ func maskSecret(s string) string {
 		return "***"
 	}
 	return s[:4] + "***" + s[len(s)-4:]
+}
+
+func jsonValid(s string) bool {
+	var v any
+	return json.Unmarshal([]byte(s), &v) == nil
 }
 
 func errorsAsTolak(err error) bool {
