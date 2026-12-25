@@ -1,115 +1,119 @@
-# Billas Go v1.0 — Tahap 1: Inti Uang, UI SSR, Poster R.NET WIFI, Handler Admin Billing
+# Billas Go v1.0 — Billing + BurstCalc + ZeroTier Test + Monitoring Nodara-NMS
 
-> **Tagline:** *Satu billing, semua akses.*
->
-> Satu binary Go: billing hotspot tempo kalender, billing PPPoE dengan `paid_until`,
-> QRIS statis nominal terkunci dengan kode tetap per pelanggan + rekonsiliasi manual
-> BRImerchant (Modul 8), captive portal RTRWNET, dan UI SSR lengkap dengan poster
-> QRIS brand **R.NET WIFI**. Satu database SQLite (WAL), uang INTEGER rupiah,
-> tanggal bisnis Asia/Jakarta.
+1 binary Go, 1 database SQLite (WAL), deploy container di RouterOS:
+**billing + QRIS statis Modul 8** + **BurstCalc Modul 9** + **remote privat
+ZeroTier (fitur test) Modul 10** + **monitoring terpadu Nodara-NMS Modul 11**.
+Mengikuti dokumen rencana `Billas-Go-V1-5-Rencana-Pengembangan-Terpadu.md` rev 1.5
+(di `docs/`). Status per fase: `docs/STATUS-IMPLEMENTASI.md`. Changelog: `CHANGELOG.md`.
 
-Repositori ini diimplementasikan dari dokumen rencana
-`Billas-Go-V1-5-Rencana-Pengembangan-Terpadu.md` (rev 1.5). Tahap yang selesai pada
-commit ini adalah **tahap 1 urutan bangun Bab 19**: inti uang + UI Template SSR +
-Poster R.NET WIFI + handler admin billing (Bab 4.8, Bab 13 subset billing/portal,
-Bab 15 subset view billing/portal). Modul 9 BurstCalc dan Modul 11 Nodara-NMS
-menyusul pada tahap berikutnya.
+## Isi proyek
 
-## Isi tahap 1
+| Komponen | Paket | Catatan |
+|---|---|---|
+| Entrypoint (13 subcommand) | `cmd/billas` | `serve|migrate|healthcheck|admin-create|backup|cron-run|qris-inspect|qris-assign-fixed-codes|restore-check|nodara-poll-once|olt-poll-once|router-backup-run|license-status` |
+| Klien RouterOS API binary | `internal/rosapi` | tulis sendiri §8.3: login plain+challenge, `.proplist`, TLS pin fingerprint |
+| Eksekutor perangkat | `internal/domain/mikrotik.go` | hotspot/PPPoE push via `retry_queue` (Bab 8.3) |
+| Inti uang | `internal/domain`, `internal/qris` | Modul 8 kode tetap, markPaid monoton, webhook 4 provider, garansi |
+| BurstCalc | `internal/burst`, `internal/domain/burst.go` | kalkulator, preset, snippet 7 jenis, apply/restore berpagar, drift, journal |
+| Simulator + API tester | `internal/domain/simulator.go`, `apitester.go` | default OFF + production guard |
+| ZeroTier guard | `internal/httpapi/ingress.go` | default OFF, klasifikasi CIDR+host, cookie `billas_session_zt` |
+| Monitoring Nodara-NMS | `internal/monitoring`, `internal/domain/nodara_*` | presence REST, mesin status ODP, event, outbox notifikasi, snapshot + SSE |
+| Deploy | `docker/`, `docker-compose.yml`, `deploy/mikrotik/` | image scratch + varian debug Alpine, contoh .rsc tanpa secret |
 
-- **Modul 1** hotspot voucher tempo kalender: order sekali bayar QRIS statis,
-  voucher idempotent per order, cron revoke, push MikroTik via `retry_queue`
-  (eksekutor perangkat menyusul di tahap integrasi `internal/rosapi`).
-- **Modul 3/12.3** algoritma `paid_until` monoton: rebase telat lewat tenggang,
-  garansi layanan tidak pernah mundur, reaktivasi isolir + enqueue.
-- **Modul 5** captive portal RTRWNET: session token HMAC §16.3, password sekali
-  tampil dengan `password_shown_at`, alur non-JS tetap jalan.
-- **Modul 8 (Bab 4.8)** QRIS nominal terkunci kode tetap per pelanggan:
-  - `qris.WithAmount` TLV ketat (CRC-16/CCITT-FALSE, hapus tip 55/56/57, Tag 01=12,
-    Tag 54 di antara 53 dan 58) dengan test regresi Lampiran B,
-  - assign kode tetap anti-tabrakan lintas base, karantina 90 hari,
-  - claim pelanggan → konfirmasi manual admin → tempo maju 1 kali (idempotent),
-  - double-pay → invoice prepaid lunas, unmatched → dicatat dan dicocokkan,
-  - poster brand R.NET WIFI layout §15.3 (merchant/NMID dari payload, ter-mask).
-- **Bab 13** route billing dan portal (~55 method-route tahap 1) dengan kontrak
-  status code: 404 data orang lain, 403 flag/role/CSRF/ingress, 429 + `Retry-After`,
-  401 token cron salah, 405 method salah, `action` tidak dikenal 400.
-- **Bab 15** UI SSR `html/template` + `embed.FS`: sistem desain CSS sendiri
-  (aksen `#0b6e4f`), FuncMap `rupiah/tanggal/tanggalWaktu/csrfField/selected/
-  checked/poster`, poster QRIS, badge status teks, responsif 360px+.
-- **Cron** 8 task uang + `nodara_cleanup`/`router_backup` (stubs) dengan
-  `job_state` pengunci dobel pemicu; endpoint `POST /internal/cron/run`
-  (`X-Cron-Token`) dan ticker internal opsional.
-- **Security Bab 16**: bcrypt cost 12, AES-256-GCM `v1:` AAD `billas-secret-v1`,
-  session SQLite hash SHA-256 + ingress, CSRF derived-hash, rate limit tabel
-  `rate_limits`, security header persis §16.2 (HSTS hanya ingress publik),
-  payload QRIS dan secret tidak pernah ke UI/log/`/ready`.
-- **Backup** WAL-safe `VACUUM INTO` ke `/data/backups/billas-<timestamp>.db`.
-
-## Build & jalankan
+## Quickstart
 
 ```bash
-# Build binary statis (tanpa CGO, tanpa UPX — dilarang v1.0)
+# 1. Build (flags normatif Bab 8)
 CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o billas ./cmd/billas
 
-# Test seluruh paket (unit + integrasi, termasuk kasus normatif Lampiran B/D)
-go test ./...
+# 2. Environment (Bab 10) — salin lalu isi secret acak kuat
+cp .env.example .env
+# SESSION_SECRET, ENCRYPTION_KEY (openssl rand -base64 32), CRON_TOKEN wajib.
 
-# Jalankan
-cp .env.example .env   # isi SESSION_SECRET, ENCRYPTION_KEY, QRIS_STATIC_PAYLOAD
+# 3. Migrate (idempotent, seed settings/job_state/burst preset/app_license)
 ./billas migrate
-./billas healthcheck
-BILLAS_ADMIN_PASSWORD='<min-12-karakter>' ./billas admin-create --username admin --display-name Admin
-./billas serve         # listen :8080
+
+# 4. Admin pertama
+./billas admin-create --username admin --password 'PasswordKuat!123'
+
+# 5. Jalankan
+./billas serve                     # HTTP :8080 (+ worker retry + cron ticker)
+./billas healthcheck               # untuk Docker healthcheck
+
+# 6. Operasional
+./billas backup                    # VACUUM INTO WAL-safe ke /data/backups/
+./billas cron-run                  # jalankan 10 task cron sekali
+./billas qris-inspect '<payload>'  # tag 01/53/59, NMID ter-mask, CRC
+./billas qris-assign-fixed-codes --dry-run
+./billas restore-check --db /data/backups/billas-20261225-020000.db
 ```
 
-Subcommand tahap 1: `serve`, `migrate`, `healthcheck`, `admin-create`,
-`qris-inspect`, `qris-assign-fixed-codes [--dry-run]`, `backup`, `cron-run`.
+Subcommand Modul 11 (`nodara-poll-once`, `olt-poll-once`, `router-backup-run`,
+`license-status`) aktif setelah kredensial `NODARA_REST_PASS` (user read-only
+`nodara-read`) dan/atau OLT terdaftar.
 
-## SOP Rekonsiliasi BRImerchant (Modul 8)
+## Fitur flag (keadaan rilis)
 
-1. Buka `/admin/qris-reconciliation`, antrean claim urut waktu claim tertua.
-2. Buka riwayat BRImerchant, cari nominal persis payable dan rentang waktu claim.
-3. Cocok → konfirmasi dengan referensi bank. Tidak ditemukan → tolak dengan alasan.
-   Nominal ada tapi pelanggan ambigu → biarkan pending, catat unmatched.
-4. Pembayaran tanpa claim → catat lewat form unmatched lalu cocokkan ke invoice.
-5. Jangan pernah konfirmasi dari screenshot pelanggan saja.
+| Flag | Default | Arti |
+|---|---|---|
+| `FEATURE_BURSTCALC` | true | kalkulator + preset + snippet + drift |
+| `FEATURE_BURSTCALC_APPLY` | **false** | apply/restore ke router (butuh spike target non-produksi) |
+| `FEATURE_WEBHOOK_SIMULATOR` | **false** | Modul 6 (+ izin eksplisit di production) |
+| `FEATURE_API_TESTER` | **false** | Modul 7 (+ izin eksplisit di production) |
+| `FEATURE_ZEROTIER_REMOTE` | **false** | Modul 10 (allowlist CIDR + host pin) |
+| `FEATURE_ONU_REBOOT` / `FEATURE_ROUTER_BACKUP` / `FEATURE_LICENSE` | **false** | tulisan perangkat / lisensi |
+| `FEATURE_NODARA` | true | Modul 11; kolektor diam bila `NODARA_REST_PASS` kosong (`/ready` `not_configured`) |
 
-## Backup dan restore
+Monitoring tidak pernah mengubah uang; tulisan perangkat hanya reboot ONU dan
+backup RouterOS — keduanya berflag OFF, berkredensial terpisah, dan teraudit.
 
-- Backup: `./billas backup` atau cron `backup` → `/data/backups/billas-<ts>.db`
-  (VACUUM INTO, WAL-safe). Cron menghapus backup > 30 hari.
-- Restore: hentikan app, salin file backup menjadi `/data/billas.db`, hapus
-  `-wal`/`-shm` lama, `./billas migrate`, nyalakan, cek `/ready`.
-- Restore membawa App ID lisensi dan semua data Modul 11 karena 1 database.
+## Deploy
 
-## Struktur
-
-```
-cmd/billas/            subcommand
-internal/config/       env loader + Validate (Bab 10)
-internal/store/        SQLite WAL 2 pool (tulis serial, baca bebas) + DDL 39 tabel
-internal/session/      session + CSRF hash (Bab 16)
-internal/qris/         TLV, WithAmount, CRC16, poster data (Modul 8)
-internal/domain/       logika bisnis: invoice markPaid monoton, reconciliation,
-                       order, voucher, captive, webhook, retry, cron, analytics
-internal/httpapi/      mux Bab 13, middleware (ingress, security header, session,
-                       CSRF, rate limit), handler tipis
-internal/web/          template SSR + static (CSS/JS/aset R.NET WIFI)
+```bash
+docker compose up -d --build      # 2 service: billas + billas-cloudflared
+docker compose exec billas /billas migrate
+docker compose logs -f billas
 ```
 
-Aturan arsitektur (Bab 9): handler tipis, logika di domain, domain tidak
-mengimpor httpapi, store tidak tahu HTTP, gateway tidak tahu template.
+- Image produksi **scratch** (multi-arch amd64+arm64), debug **Alpine** sama binary.
+- Rollback: kembali ke image tag sebelumnya dengan database dan env yang sama (Bab 23.3).
+- CI `.github/workflows/build-push.yml` (vet+test, push GHCR saat tag `v*`) —
+  tambahkan ke repo secara manual bila belum ada (integrasi chat tanpa scope workflow).
+- Contoh konfigurasi router: `deploy/mikrotik/nodara-read.rsc` (user read-only
+  `nodara-read`) dan `deploy/mikrotik/monitoring-firewall.rsc` (SNMP/FTP hanya dari
+  container). Ganti password/IP contoh sebelum dipakai.
 
-## Dependensi (Bab 8.4)
+## SOP BRImerchant (Modul 8 — rekonsiliasi manual)
 
-`modernc.org/sqlite`, `golang.org/x/crypto` (bcrypt), `github.com/skip2/go-qrcode`.
-Tanpa framework web, tanpa UPX. `internal/rosapi` (RouterOS API binary) dan
-`internal/monitoring` (REST/SNMP Modul 11) adalah tahap berikutnya sesuai urutan
-bangun Bab 19; job `retry_queue` jenis perangkat ditandai gagal jelas sampai
-eksekutor itu tersedia.
+1. Buka antrean claim, urut waktu claim tertua.
+2. Buka riwayat BRImerchant, cari nominal **persis payable** dan rentang waktu claim.
+3. Cocok → konfirmasi dengan catatan referensi bank; tidak ditemukan → tolak dengan
+   alasan; nominal ambigu → biarkan pending dan catat unmatched.
+4. Pembayaran tanpa claim → catat lewat form unmatched, lalu cocokkan ke invoice.
+5. **Jangan pernah konfirmasi dari screenshot pelanggan saja** tanpa riwayat merchant.
 
-## Target ukuran (Bab 0.3)
+Insiden uang: lihat §23.4 dokumen rencana (pelanggan bayar tapi terisolir, nominal
+masuk tanpa claim, webhook gagal berulang, database rusak → hentikan app, restore
+backup, rekonsiliasi sejak backup).
 
-Binary amd64 hasil build `-trimpath -ldflags="-s -w"` terukur ±14 MB (belum
-termasuk Modul 9/11). Ukur ulang image amd64/arm64 per rilis dan catat di sini.
+## Monitoring Nodara-NMS (aktivasi)
+
+1. Buat user read-only di router dari `deploy/mikrotik/nodara-read.rsc`.
+2. Isi `NODARA_REST_PASS` (user `nodara-read`), restart; `/ready` melapor `nodara`.
+3. Mentitik dari atas: OLT → PON → ODC → ODP, assign pelanggan per ODP, cek
+   denominator tiap ODP, **baru** nyalakan notifikasi (Telegram/webhook).
+4. Banner data basi muncul saat polling gagal — status tidak pernah berubah oleh
+   polling gagal (kontrak §12.11).
+
+## Testing
+
+```bash
+go test ./...    # unit + integrasi; lihat bukti per fase di docs/STATUS-IMPLEMENTASI.md
+```
+
+Spike perangkat nyata (RouterOS API lab, REST `nodara-read`, OLT SNMP walk, QRIS
+ter-scan 2 aplikasi, restore drill, ZeroTier §17.8.6) dicatat **menunggu perangkat**.
+
+## Lisensi
+
+MIT — lihat `LICENSE`.
