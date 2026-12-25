@@ -30,18 +30,72 @@ func (s *SettingsService) Get(ctx context.Context, key string) (string, error) {
 	return v, err
 }
 
-// GetBoolFlag membaca flag dari settings; fallback nilai default saat absen.
-// Env tetap menang untuk flag yang sama karena env-first (Bab 11.6 pemetaan).
+// GetBoolFlag membaca flag feature: nilai settings database menang bila
+// key ada (admin men-toggle dari halaman Pengaturan); bila key belum ada,
+// fallback ke nilai env (Bab 10 baris 1174). Perbedaan env vs settings
+// ditampilkan sebagai peringatan di halaman settings.
 func (s *SettingsService) GetBoolFlag(ctx context.Context, key string, envValue, def bool) bool {
-	if envValue != def {
-		// env berbeda dari default berarti admin mengatur env: env menang.
-		return envValue
+	v, err := s.Get(ctx, key)
+	if err != nil {
+		if envValue {
+			return true
+		}
+		return def
 	}
+	return v == "true" || v == "1" || v == "on"
+}
+
+// BoolKey membaca settings boolean dengan default bila absen.
+func (s *SettingsService) BoolKey(ctx context.Context, key string, def bool) bool {
 	v, err := s.Get(ctx, key)
 	if err != nil {
 		return def
 	}
-	return v == "true" || v == "1"
+	return v == "true" || v == "1" || v == "on"
+}
+
+// IntKey membaca settings integer dengan default bila absen/invalid.
+func (s *SettingsService) IntKey(ctx context.Context, key string, def int) int {
+	v, err := s.Get(ctx, key)
+	if err != nil {
+		return def
+	}
+	n := 0
+	neg := false
+	for i, c := range v {
+		if i == 0 && c == '-' {
+			neg = true
+			continue
+		}
+		if c < '0' || c > '9' {
+			return def
+		}
+		n = n*10 + int(c-'0')
+	}
+	if neg {
+		n = -n
+	}
+	return n
+}
+
+// EffectiveFeature membaca flag fitur Modul 11: settings menang, env fallback.
+// FEATURE_NODARA=false dari env mematikan semua subflag (Bab 10).
+func (s *SettingsService) EffectiveNodara(ctx context.Context) bool {
+	if s == nil || s.S == nil {
+		return false
+	}
+	if s.S.Env != nil && !s.S.Env.FeatureNodara {
+		return false
+	}
+	return s.GetBoolFlag(ctx, "features.nodara", s.S.Env.FeatureNodara, true)
+}
+
+// EffectiveSubflag membaca subflag Modul 11; induk OFF selalu mematikan.
+func (s *SettingsService) EffectiveSubflag(ctx context.Context, key string, envValue bool) bool {
+	if !s.EffectiveNodara(ctx) {
+		return false
+	}
+	return s.GetBoolFlag(ctx, key, envValue, true)
 }
 
 // Set menulis key settings dan mencatat audit settings.updated.

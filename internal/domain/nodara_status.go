@@ -91,10 +91,14 @@ func CertaintyONU(offlineEligible int, onuOffline, onuOnline int) string {
 	if onuOffline+onuOnline == 0 {
 		return "dugaan"
 	}
-	if onuOffline >= onuOnline {
+	// Seri berarti dugaan (kontrak §12.11); kepastian tidak mengubah warna.
+	if onuOffline > onuOnline {
 		return "terkonfirmasi_onu"
 	}
-	return "bertentangan"
+	if onuOnline > onuOffline {
+		return "bertentangan"
+	}
+	return "dugaan"
 }
 
 // SebabOffline sebab offline pelanggan, fungsi murni dari presence dan ONU.
@@ -177,36 +181,115 @@ func SuffixFor(n int) string {
 }
 
 // ParseKoordinat menerima lat,lng / lat lng / URL peta yang memuat koordinat.
+// Koordinat divalidasi latitude -90..90 dan longitude -180..180.
 func ParseKoordinat(s string) (float64, float64, error) {
-	s = strings.TrimSpace(s)
-	var nums []float64
-	cur := ""
-	started := false
-	for _, c := range s {
-		if (c >= '0' && c <= '9') || c == '-' || c == '.' {
-			cur += string(c)
-			started = true
-			continue
-		}
-		if started {
-			if v, err := parseFloatLocal(cur); err == nil {
-				nums = append(nums, v)
-			}
-			cur = ""
-			started = false
+	raw := strings.TrimSpace(s)
+	if raw == "" {
+		return 0, 0, fmt.Errorf("koordinat wajib diisi pada field koordinat")
+	}
+	// 1. Bentuk langsung: "lat,lng" atau "lat lng" (hanya 2 angka).
+	parts := strings.FieldsFunc(raw, func(r rune) bool {
+		return r == ',' || r == ';' || r == ' ' || r == '\t' || r == '\n'
+	})
+	if len(parts) == 2 {
+		lat, e1 := parseFloatLocal(strings.TrimSpace(parts[0]))
+		lng, e2 := parseFloatLocal(strings.TrimSpace(parts[1]))
+		if e1 == nil && e2 == nil {
+			return validasiKoordinat(lat, lng)
 		}
 	}
-	if started {
+	// 2. URL peta: cari pasangan angka valid; utamakan penanda @lat,lng,
+	// q=lat,lng, query=, ll=, !3d!4d.
+	for _, marker := range []string{"@", "q=", "query=", "ll=", "sll=", "destination=", "center="} {
+		if idx := strings.Index(raw, marker); idx >= 0 {
+			tail := raw[idx+len(marker):]
+			if lat, lng, ok := pairDariTeks(tail); ok {
+				return validasiKoordinat(lat, lng)
+			}
+		}
+	}
+	if idx := strings.Index(raw, "!3d"); idx >= 0 {
+		rest := raw[idx+3:]
+		if j := strings.Index(rest, "!4d"); j > 0 {
+			if lat, e1 := parseFloatLocal(strings.TrimPrefix(strings.Split(rest[:j], "!")[0], "-")); e1 == nil {
+				neg := strings.HasPrefix(rest[:j], "-")
+				if neg {
+					lat = -lat
+				}
+				tail := rest[j+3:]
+				if lng, l2, ok := pairDariTeks(tail + ",x"); ok {
+					_ = l2
+					return validasiKoordinat(lat, lng)
+				}
+			}
+		}
+	}
+	// 3. Fallback: dua angka pertama dalam teks (mis. URL dengan parameter).
+	var nums []float64
+	cur := ""
+	flush := func() {
+		if cur == "" {
+			return
+		}
 		if v, err := parseFloatLocal(cur); err == nil {
 			nums = append(nums, v)
 		}
+		cur = ""
 	}
+	for _, c := range raw {
+		if (c >= '0' && c <= '9') || c == '-' || c == '.' {
+			cur += string(c)
+			continue
+		}
+		flush()
+	}
+	flush()
 	if len(nums) < 2 {
-		return 0, 0, fmt.Errorf("koordinat tidak terbaca")
+		return 0, 0, fmt.Errorf("koordinat tidak terbaca pada field koordinat")
 	}
-	lat, lng := nums[0], nums[1]
-	if lat < -90 || lat > 90 || lng < -180 || lng > 180 {
-		return 0, 0, fmt.Errorf("koordinat di luar jangkauan")
+	return validasiKoordinat(nums[0], nums[1])
+}
+
+// pairDariTeks mengambil dua angka pertama dipisah koma/spasi dari teks.
+func pairDariTeks(s string) (float64, float64, bool) {
+	var nums []float64
+	cur := ""
+	flush := func() {
+		if cur == "" {
+			return
+		}
+		if v, err := parseFloatLocal(cur); err == nil {
+			nums = append(nums, v)
+		}
+		cur = ""
+	}
+	for _, c := range s {
+		if (c >= '0' && c <= '9') || c == '-' || c == '.' {
+			cur += string(c)
+			continue
+		}
+		if len(nums) >= 2 {
+			break
+		}
+		if c == ',' || c == ' ' || c == '&' || c == '?' || c == ')' {
+			flush()
+		} else {
+			flush()
+		}
+	}
+	flush()
+	if len(nums) >= 2 {
+		return nums[0], nums[1], true
+	}
+	return 0, 0, false
+}
+
+func validasiKoordinat(lat, lng float64) (float64, float64, error) {
+	if math.IsNaN(lat) || lat < -90 || lat > 90 {
+		return 0, 0, fmt.Errorf("latitude harus di antara -90 dan 90")
+	}
+	if math.IsNaN(lng) || lng < -180 || lng > 180 {
+		return 0, 0, fmt.Errorf("longitude harus di antara -180 dan 180")
 	}
 	return lat, lng, nil
 }

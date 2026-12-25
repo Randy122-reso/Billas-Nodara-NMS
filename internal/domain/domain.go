@@ -45,6 +45,13 @@ type Service struct {
 	APITester    *APITesterService
 	Nodara       *NodaraService
 	Notify       *NotifyService
+	NodaraNodes  *NodaraNodeService
+	Telemetry    *TelemetryService
+	OLTs         *OLTService
+	Endpoints    *EndpointService
+	Backups      *RouterBackupService
+	License      *LicenseService
+	Hub          *SSEHub
 }
 
 // NewService menyusun semua service domain di atas 1 Core.
@@ -76,6 +83,13 @@ func NewService(db *store.DB, env *config.Env) *Service {
 	s.APITester = &APITesterService{c2}
 	s.Nodara = &NodaraService{c2}
 	s.Notify = &NotifyService{c2}
+	s.NodaraNodes = &NodaraNodeService{c2}
+	s.Telemetry = &TelemetryService{c2}
+	s.OLTs = &OLTService{c2}
+	s.Endpoints = &EndpointService{c2}
+	s.Backups = &RouterBackupService{c2}
+	s.License = &LicenseService{c2}
+	s.Hub = newSSEHub(env.NodaraSSEMaxClients)
 	return s
 }
 
@@ -134,6 +148,38 @@ const (
 	ActUserRoleUpdated      = "user.role_updated"
 	ActUserDeactivated      = "user.deactivated"
 	ActUserPasswordReset    = "user.password_reset"
+
+	// Modul 11 (Lampiran A.3).
+	ActNodaraNodeCreated       = "nodara.node_created"
+	ActNodaraNodeUpdated       = "nodara.node_updated"
+	ActNodaraNodeDeleted       = "nodara.node_deleted"
+	ActNodaraPointSaved        = "nodara.point_saved"
+	ActNodaraAssigned          = "nodara.assigned"
+	ActNodaraUnassigned        = "nodara.unassigned"
+	ActNodaraMaintenanceCreate = "nodara.maintenance_created"
+	ActNodaraNotificationTest  = "nodara.notification_test"
+	ActNodaraImportApplied     = "nodara.import_applied"
+	ActNodaraPingManual        = "nodara.ping_manual"
+	ActNodaraONULinked         = "nodara.onu_linked"
+	ActNodaraONUUnlinked       = "nodara.onu_unlinked"
+	ActNodaraONUReboot         = "nodara.onu_reboot"
+	ActNodaraOLTCreated        = "nodara.olt_created"
+	ActNodaraOLTUpdated        = "nodara.olt_updated"
+	ActNodaraOLTDeleted        = "nodara.olt_deleted"
+	ActNodaraOLTTested         = "nodara.olt_tested"
+	ActNodaraOLTScanned        = "nodara.olt_scanned"
+	ActNodaraOLTDeepScanned    = "nodara.olt_deepscanned"
+	ActNodaraOLTDiag           = "nodara.olt_diag"
+	ActNodaraEndpointCreated   = "nodara.endpoint_created"
+	ActNodaraEndpointUpdated   = "nodara.endpoint_updated"
+	ActNodaraEndpointDeleted   = "nodara.endpoint_deleted"
+	ActNodaraCustomerMonitor   = "nodara.customer_monitor_updated"
+	ActNodaraBackupCreated     = "nodara.router_backup_created"
+	ActNodaraBackupFailed      = "nodara.router_backup_failed"
+	ActNodaraBackupDownloaded  = "nodara.router_backup_downloaded"
+	ActNodaraBackupDeleted     = "nodara.router_backup_deleted"
+	ActNodaraBackupSchedule    = "nodara.router_backup_schedule_updated"
+	ActNodaraLicenseActivated  = "nodara.license_activated"
 )
 
 // AuditService menulis audit_trail dengan metadata masked.

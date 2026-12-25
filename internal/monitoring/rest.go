@@ -5,6 +5,10 @@ package monitoring
 
 import (
 	"context"
+	"crypto/sha256"
+	"crypto/tls"
+	"crypto/x509"
+	"encoding/hex"
 	"encoding/json"
 	"fmt"
 	"io"
@@ -13,6 +17,38 @@ import (
 	"strings"
 	"time"
 )
+
+func buildRESTTLSConfig(host string, insecure bool, fingerprint string) *tls.Config {
+	cfg := &tls.Config{}
+	switch {
+	case fingerprint != "":
+		// Fingerprint pin menggantikan CA dan mengabaikan NODARA_REST_TLS_INSECURE
+		// (Bab 10 baris 1140).
+		cfg.InsecureSkipVerify = true
+		cfg.VerifyPeerCertificate = func(rawCerts [][]byte, _ [][]*x509.Certificate) error {
+			if len(rawCerts) == 0 {
+				return fmt.Errorf("REST: server tidak mengirim sertifikat")
+			}
+			leaf, err := x509.ParseCertificate(rawCerts[0])
+			if err != nil {
+				return fmt.Errorf("REST: parse sertifikat: %w", err)
+			}
+			sum := sha256.Sum256(rawCerts[0])
+			if !strings.EqualFold(hex.EncodeToString(sum[:]), strings.TrimSpace(fingerprint)) {
+				return fmt.Errorf("REST: fingerprint sertifikat tidak cocok")
+			}
+			if time.Now().Before(leaf.NotBefore) || time.Now().After(leaf.NotAfter) {
+				return fmt.Errorf("REST: sertifikat di luar masa berlaku")
+			}
+			return nil
+		}
+	case insecure:
+		cfg.InsecureSkipVerify = true
+	default:
+		cfg.ServerName = host
+	}
+	return cfg
+}
 
 // MaxRESTResponse batas respons REST 8 MiB (§12.11).
 const MaxRESTResponse = 8 << 20
@@ -40,13 +76,14 @@ type PPPSecret struct {
 // redirect, batas respons 8 MiB, timeout eksplisit. Kredensial tidak pernah
 // masuk log atau error.
 type RESTClient struct {
-	Scheme   string // http|https
-	Host     string
-	Port     int
-	User     string
-	Password string
-	Timeout  time.Duration
-	Insecure bool
+	Scheme      string // http|https
+	Host        string
+	Port        int
+	User        string
+	Password    string
+	Timeout     time.Duration
+	Insecure    bool
+	Fingerprint string // SHA-256 hex DER sertifikat; jika terisi Insecure diabaikan
 }
 
 func (c *RESTClient) url(path, proplist string) string {
@@ -64,8 +101,12 @@ func (c *RESTClient) get(ctx context.Context, path, proplist string) (json.RawMe
 	if timeout <= 0 {
 		timeout = 6 * time.Second
 	}
+	tr := &http.Transport{
+		TLSClientConfig: buildRESTTLSConfig(c.Host, c.Insecure, c.Fingerprint),
+	}
 	cl := &http.Client{
-		Timeout: timeout,
+		Timeout:   timeout,
+		Transport: tr,
 		CheckRedirect: func(req *http.Request, via []*http.Request) error {
 			return fmt.Errorf("redirect ditolak (klien REST read-only)")
 		},

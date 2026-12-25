@@ -183,53 +183,68 @@ type RouterService struct{ Core }
 
 // Router baris routers (subset).
 type Router struct {
-        ID        int64
-        Name      string
-        Host      string
-        APIPort   int64
-        Username  string
-        UseTLS    bool
-        IsActive  bool
-        IsDefault bool
-        WANIf     string
+	ID             int64
+	Name           string
+	Host           string
+	APIPort        int64
+	Username       string
+	UseTLS         bool
+	TLSInsecure    bool
+	TLSFingerprint string
+	IsActive       bool
+	IsDefault      bool
+	NodaraEnabled  bool
+	WANIf          string
+	BackupSchedule string
+	BackupTime     string
+	BackupWeekday  int
+	BackupRetain   int
 }
 
 // Get mengembalikan 1 baris router (untuk eksekutor perangkat).
 func (s *RouterService) Get(ctx context.Context, id int64) (*Router, error) {
-        var r Router
-        var tls, active, def int
-        err := s.DB.Read.QueryRowContext(ctx, `SELECT id, name, host, api_port, api_username,
-                use_tls, is_active, is_default, wan_interface FROM routers WHERE id=?`, id).
-                Scan(&r.ID, &r.Name, &r.Host, &r.APIPort, &r.Username, &tls, &active, &def, &r.WANIf)
-        if errors.Is(err, sql.ErrNoRows) {
-                return nil, &ErrDitolak{Alasan: fmt.Sprintf("router %d tidak ditemukan", id)}
-        }
-        if err != nil {
-                return nil, err
-        }
-        r.UseTLS, r.IsActive, r.IsDefault = tls == 1, active == 1, def == 1
-        return &r, nil
+	var r Router
+	var tls, insecure, active, def, nodara int
+	err := s.DB.Read.QueryRowContext(ctx, `SELECT id, name, host, api_port, api_username,
+		use_tls, tls_insecure, tls_cert_fingerprint_sha256, is_active, is_default, nodara_enabled,
+		wan_interface, backup_schedule, backup_time, backup_weekday, backup_retain_count
+		FROM routers WHERE id=?`, id).
+		Scan(&r.ID, &r.Name, &r.Host, &r.APIPort, &r.Username, &tls, &insecure, &r.TLSFingerprint,
+			&active, &def, &nodara, &r.WANIf, &r.BackupSchedule, &r.BackupTime, &r.BackupWeekday, &r.BackupRetain)
+	if errors.Is(err, sql.ErrNoRows) {
+		return nil, &ErrDitolak{Alasan: fmt.Sprintf("router %d tidak ditemukan", id)}
+	}
+	if err != nil {
+		return nil, err
+	}
+	r.UseTLS, r.TLSInsecure, r.IsActive, r.IsDefault, r.NodaraEnabled =
+		tls == 1, insecure == 1, active == 1, def == 1, nodara == 1
+	return &r, nil
 }
 
-// List router aktif.
+// List semua router.
 func (s *RouterService) List(ctx context.Context) ([]Router, error) {
-        rows, err := s.DB.Read.QueryContext(ctx, `SELECT id, name, host, api_port, api_username,
-                use_tls, is_active, is_default, wan_interface FROM routers ORDER BY id`)
-        if err != nil {
-                return nil, err
-        }
-        defer rows.Close()
-        var out []Router
-        for rows.Next() {
-                var r Router
-                var tls, active, def int
-                if err := rows.Scan(&r.ID, &r.Name, &r.Host, &r.APIPort, &r.Username, &tls, &active, &def, &r.WANIf); err != nil {
-                        return nil, err
-                }
-                r.UseTLS, r.IsActive, r.IsDefault = tls == 1, active == 1, def == 1
-                out = append(out, r)
-        }
-        return out, rows.Err()
+	rows, err := s.DB.Read.QueryContext(ctx, `SELECT id, name, host, api_port, api_username,
+		use_tls, tls_insecure, tls_cert_fingerprint_sha256, is_active, is_default, nodara_enabled,
+		wan_interface, backup_schedule, backup_time, backup_weekday, backup_retain_count
+		FROM routers ORDER BY id`)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var out []Router
+	for rows.Next() {
+		var r Router
+		var tls, insecure, active, def, nodara int
+		if err := rows.Scan(&r.ID, &r.Name, &r.Host, &r.APIPort, &r.Username, &tls, &insecure, &r.TLSFingerprint,
+			&active, &def, &nodara, &r.WANIf, &r.BackupSchedule, &r.BackupTime, &r.BackupWeekday, &r.BackupRetain); err != nil {
+			return nil, err
+		}
+		r.UseTLS, r.TLSInsecure, r.IsActive, r.IsDefault, r.NodaraEnabled =
+			tls == 1, insecure == 1, active == 1, def == 1, nodara == 1
+		out = append(out, r)
+	}
+	return out, rows.Err()
 }
 
 // Create router; password API wajib dan langsung terenkripsi.
