@@ -53,6 +53,9 @@ type PageData struct {
 	EnvBurstCalc bool
 	// EnvNodara menu Modul 11 (dipakai fase monitoring).
 	EnvNodara bool
+	// EnvSimulator / EnvAPITester menu Modul 6/7 (sembunyi saat flag OFF).
+	EnvSimulator bool
+	EnvAPITester bool
 	// PageScript nama file JS halaman (kontrak path static Bab 13).
 	PageScript string
 	Data       any
@@ -77,6 +80,7 @@ func NewRenderer(brand, wifiBrand string) (*Renderer, error) {
 		"admin/vouchers.html", "admin/analytics.html", "admin/reconciliation.html",
 		"admin/qris_reconciliation.html", "admin/settings.html", "admin/users.html",
 		"admin/burst.html", "admin/burst_journal.html",
+		"admin/simulator.html", "admin/api_tester.html",
 		"wifi/portal.html", "wifi/payment.html", "wifi/voucher.html",
 		"public/error.html",
 	}

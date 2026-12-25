@@ -48,8 +48,9 @@ func (h *Handler) sessionTTL(ing Ingress) time.Duration {
 	return 24 * time.Hour
 }
 
-// Routes menyusun mux lengkap: 61 route billing + portal, 12 route Modul 9,
-// 3 route manajemen user (Bab 13). Route Modul 11 mendaftar pada fase 13-19.
+// Routes menyusun mux lengkap: route billing + portal, 12 route Modul 9,
+// 6 route Modul 6/7, 3 route manajemen user (Bab 13). Route Modul 11
+// mendaftar pada fase 13-19.
 func (h *Handler) Routes() http.Handler {
 	mux := http.NewServeMux()
 
@@ -110,6 +111,15 @@ func (h *Handler) Routes() http.Handler {
 	mux.Handle("POST /admin/burst/snippet/download", h.requireAdmin(http.HandlerFunc(h.handleBurstSnippetDownload)))
 	mux.Handle("POST /admin/packages/{id}/burst", h.requireAdmin(http.HandlerFunc(h.handlePackageBurstSave)))
 	mux.Handle("GET /admin/packages/{id}/burst/check", h.requireAdmin(http.HandlerFunc(h.handlePackageBurstCheck)))
+
+	// Modul 6 Simulator + Modul 7 API Tester (6 route Bab 13, admin-only,
+	// flag OFF menjawab 403 — kontrak Bab 4.6/4.7).
+	mux.Handle("GET /admin/simulator", h.requireAdmin(http.HandlerFunc(h.handleSimulatorPage)))
+	mux.Handle("POST /admin/simulator/webhook", h.requireAdmin(http.HandlerFunc(h.handleSimulatorDispatch)))
+	mux.Handle("GET /admin/simulator/runs", h.requireAdmin(http.HandlerFunc(h.handleSimulatorRuns)))
+	mux.Handle("GET /admin/api-tester", h.requireAdmin(http.HandlerFunc(h.handleAPITesterPage)))
+	mux.Handle("POST /admin/api-tester/send", h.requireAdmin(http.HandlerFunc(h.handleAPITesterSend)))
+	mux.Handle("GET /admin/api-tester/runs", h.requireAdmin(http.HandlerFunc(h.handleAPITesterRuns)))
 
 	mux.Handle("GET /admin/routers", h.requireAdmin(http.HandlerFunc(h.handleAdminRouters)))
 	mux.Handle("POST /admin/routers", h.requireAdmin(http.HandlerFunc(h.handleAdminRoutersPost)))

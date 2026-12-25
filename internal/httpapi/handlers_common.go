@@ -24,6 +24,8 @@ func (h *Handler) basePage(r *http.Request, title string) *web.PageData {
 	return &web.PageData{
 		EnvBurstCalc:  h.Env.FeatureBurstCalc,
 		EnvNodara:     h.Env.FeatureNodara,
+		EnvSimulator:  h.Env.FeatureWebhookSimulator,
+		EnvAPITester:  h.Env.FeatureAPITester,
 		Title:         title,
 		Brand:         h.Env.PosterBrand,
 		WifiBrand:     h.Env.WifiBrandName,
