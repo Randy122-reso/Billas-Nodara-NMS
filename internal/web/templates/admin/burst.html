@@ -1,0 +1,155 @@
+{{/* admin/burst.html: Modul 9 kalkulator, preset, snippet 7 tab, target,
+diff apply, journal ringkas (Bab 15.2). Rumus tidak diduplikasi di JS:
+JS mengirim input ke server dan menampilkan CalcResult (§15.1). */ -}}
+{{define "content"}}
+<div class="card">
+  <h1>BurstCalc</h1>
+  {{if .Data.Package}}
+    <p>Konteks paket: <strong>{{.Data.Package.Name}}</strong> — rate tersimpan:
+      {{if .Data.Package.RateLimit}}<code>{{.Data.Package.RateLimit}}</code>{{else}}(belum ada){{end}}</p>
+  {{end}}
+  {{if not .Data.ApplyOn}}
+    <p class="warn-box">Apply dan restore OFF (FEATURE_BURSTCALC_APPLY=false). Kalkulator, preset, snippet, dan cek target tetap jalan.</p>
+  {{end}}
+  <p>Contoh emas: <code>{{.Data.BuiltinExample}}</code></p>
+</div>
+
+<div class="card" id="burst-calc-card">
+  <h2>Kalkulator</h2>
+  <form id="burst-calc-form">
+    {{csrfField $.CSRFToken}}
+    <div class="grid-2">
+      <label>Nama snippet
+        <input name="snippet_name" value="paket-baru" pattern="[A-Za-z0-9._-]{1,64}" required>
+      </label>
+      <label>Jenis layanan
+        <select name="service_type">
+          <option value="any">any</option><option value="pppoe">pppoe</option>
+          <option value="hotspot">hotspot</option><option value="queue">queue</option>
+        </select>
+      </label>
+      <label>Upload max (kbps)<input name="upload_max_kbps" type="number" min="64" max="10000000" value="5000"></label>
+      <label>Download max (kbps)<input name="download_max_kbps" type="number" min="64" max="10000000" value="10000"></label>
+      <label>Rasio burst upload (%)<input name="upload_burst_ratio_pct" type="number" min="100" max="400" value="200"></label>
+      <label>Rasio burst download (%)<input name="download_burst_ratio_pct" type="number" min="100" max="400" value="200"></label>
+      <label>Threshold (%)<input name="threshold_pct" type="number" min="10" max="95" value="75"></label>
+      <label>Limit-at (%)<input name="limit_at_pct" type="number" min="1" max="100" value="50"></label>
+      <label>Burst-time (detik)<input name="burst_time_sec" type="number" min="1" max="60" value="8"></label>
+      <label>Priority<input name="priority" type="number" min="1" max="8" value="8"></label>
+      <label>Username (opsional, PPP statis)<input name="username" value=""></label>
+      <label>Target IPv4 (opsional)<input name="target_ipv4" value=""></label>
+      <label>Queue target (opsional, IP/CIDR)<input name="queue_target" value=""></label>
+      <label>MAC (opsional, DHCP)<input name="mac_address" value=""></label>
+      <label>DHCP server (opsional)<input name="dhcp_server" value=""></label>
+    </div>
+    <button class="btn" type="submit">Hitung</button>
+  </form>
+  <div id="burst-result" style="display:none">
+    <h3>Hasil</h3>
+    <p><code id="burst-rate-limit"></code></p>
+    <div id="burst-warnings"></div>
+    <div class="tabs" id="burst-snippets">
+      <button class="btn small" data-tab="rate_limit">rate-limit</button>
+      <button class="btn small" data-tab="ppp_profile">Profil PPP</button>
+      <button class="btn small" data-tab="hotspot_profile">Profil Hotspot</button>
+      <button class="btn small" data-tab="simple_queue">Simple Queue</button>
+      <button class="btn small" data-tab="radius">RADIUS</button>
+      <button class="btn small" data-tab="ppp_static_ip">PPP IP statis</button>
+      <button class="btn small" data-tab="dhcp_static_lease">DHCP lease</button>
+    </div>
+    <textarea id="burst-snippet" readonly rows="4"></textarea>
+    <form method="post" action="/admin/burst/snippet/download" class="inline-form">
+      {{csrfField $.CSRFToken}}
+      <input type="hidden" name="snippet_name" id="dl-snippet_name">
+      <input type="hidden" name="service_type" id="dl-service_type">
+      <input type="hidden" name="upload_max_kbps" id="dl-upload_max_kbps">
+      <input type="hidden" name="upload_burst_ratio_pct" id="dl-upload_burst_ratio_pct">
+      <input type="hidden" name="download_max_kbps" id="dl-download_max_kbps">
+      <input type="hidden" name="download_burst_ratio_pct" id="dl-download_burst_ratio_pct">
+      <input type="hidden" name="threshold_pct" id="dl-threshold_pct">
+      <input type="hidden" name="limit_at_pct" id="dl-limit_at_pct">
+      <input type="hidden" name="burst_time_sec" id="dl-burst_time_sec">
+      <input type="hidden" name="priority" id="dl-priority">
+      <input type="hidden" name="username" id="dl-username">
+      <input type="hidden" name="target_ipv4" id="dl-target_ipv4">
+      <input type="hidden" name="queue_target" id="dl-queue_target">
+      <input type="hidden" name="mac_address" id="dl-mac_address">
+      <input type="hidden" name="dhcp_server" id="dl-dhcp_server">
+      <input type="hidden" name="snippet_kind" id="dl-snippet_kind" value="rate_limit">
+      <button class="btn small" type="submit">Unduh snippet (.rsc/.txt)</button>
+    </form>
+    <div class="grid-2">
+      <form id="burst-preset-save">
+        {{csrfField $.CSRFToken}}
+        <button class="btn small" type="submit">Simpan sebagai preset</button>
+      </form>
+      {{if .Data.Package}}
+      <form id="burst-package-save" data-package-id="{{.Data.Package.ID}}">
+        {{csrfField $.CSRFToken}}
+        <button class="btn small" type="submit">Simpan rate ke paket ini</button>
+        <span id="burst-package-status"></span>
+      </form>
+      {{end}}
+    </div>
+  </div>
+</div>
+
+{{if .Data.ApplyOn}}
+<div class="card" id="burst-apply-card">
+  <h2>Apply ke router (target existing saja)</h2>
+  <form id="burst-targets-form">
+    {{csrfField $.CSRFToken}}
+    <div class="grid-2">
+      <label>Router ID<input name="router_id" type="number" min="1" value="1"></label>
+      <label>Jenis target
+        <select name="kind">
+          <option value="ppp">Profil PPP</option>
+          <option value="hotspot">Profil Hotspot</option>
+          <option value="queue">Simple Queue</option>
+        </select>
+      </label>
+    </div>
+    <button class="btn small" type="submit">Baca daftar target</button>
+  </form>
+  <div class="table-scroll"><table class="data" id="burst-targets-table">
+    <thead><tr><th>.id</th><th>Nama</th><th>Nilai saat ini</th><th>Status</th><th>Aksi</th></tr></thead>
+    <tbody></tbody>
+  </table></div>
+</div>
+
+<div class="card" id="burst-apply-modal" style="display:none">
+  <h2>Konfirmasi apply</h2>
+  <p id="burst-apply-target"></p>
+  {{template "partial_burst_diff" .}}
+  <form id="burst-apply-form">
+    {{csrfField $.CSRFToken}}
+    <div class="grid-2">
+      <label>Ketik ulang nama target persis<input name="confirm_target_name" autocomplete="off"></label>
+      {{if .Data.RequirePass}}<label>Password admin<input name="admin_password" type="password" autocomplete="off"></label>{{end}}
+    </div>
+    <button class="btn" type="submit">Apply</button>
+    <button class="btn small" type="button" onclick="document.getElementById('burst-apply-modal').style.display='none'">Batal</button>
+  </form>
+  <pre id="burst-apply-result"></pre>
+</div>
+{{end}}
+
+<div class="card">
+  <h2>Journal ringkas</h2>
+  <div class="table-scroll"><table class="data">
+    <thead><tr><th>ID</th><th>Jenis</th><th>Status</th><th>Target</th><th>Waktu</th><th>Keterangan</th></tr></thead>
+    <tbody>
+    {{range .Data.Journal}}
+      <tr>
+        <td>{{.id}}</td><td>{{.kind}}</td><td>{{.status}}</td>
+        <td>{{.target_name}}</td><td>{{.created_at}}</td>
+        <td><a href="/admin/burst/journal#j{{.id}}">detail</a></td>
+      </tr>
+    {{else}}
+      <tr><td colspan="6">Belum ada journal.</td></tr>
+    {{end}}
+    </tbody>
+  </table></div>
+  <p><a href="/admin/burst/journal">Journal lengkap dan restore</a></p>
+</div>
+{{end}}

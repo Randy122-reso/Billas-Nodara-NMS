@@ -1,0 +1,10 @@
+{{/* partials/burst_diff.html: diff per field nilai lama menuju nilai baru,
+dipakai modal apply dan restore (Bab 15.2). */ -}}
+{{define "partial_burst_diff"}}
+<div id="burst-diff-box" class="table-scroll" style="display:none">
+  <table class="data">
+    <thead><tr><th>Field</th><th>Nilai lama</th><th>Nilai baru</th></tr></thead>
+    <tbody id="burst-diff-body"></tbody>
+  </table>
+</div>
+{{end}}

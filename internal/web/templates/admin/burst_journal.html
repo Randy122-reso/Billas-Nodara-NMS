@@ -1,0 +1,39 @@
+{{/* admin/burst_journal.html: journal lengkap, detail field lama dan baru,
+tombol restore yang sah (Bab 15.2). Restore hanya tampil saat flag apply ON. */ -}}
+{{define "content"}}
+<div class="card">
+  <h1>Journal BurstCalc</h1>
+  <p>
+    <a href="/admin/burst/journal">Semua</a> ·
+    <a href="/admin/burst/journal?kind=calc">Calc</a> ·
+    <a href="/admin/burst/journal?kind=apply">Apply</a> ·
+    <a href="/admin/burst/journal?kind=restore">Restore</a>
+  </p>
+</div>
+{{range .Data.Journal}}
+<div class="card" id="j{{.id}}">
+  <h2>#{{.id}} {{.kind}} — {{.status}}</h2>
+  <p>Target: {{.target_kind}} <code>{{.target_name}}</code> ({{.target_routeros_id}}) · Router {{.router_id}}
+     · {{if .package_id}}Paket {{.package_id}} ·{{end}} {{.created_at}}{{if .finished_at}} → {{.finished_at}}{{end}}</p>
+  {{if .restore_of_id}}<p>Restore dari journal #{{.restore_of_id}}</p>{{end}}
+  {{if .error_message}}<p class="warn-box">Error: {{.error_message}}</p>{{end}}
+  {{if .previous_fields_json}}
+    <h3>Nilai lama</h3>
+    <pre>{{.previous_fields_json}}</pre>
+  {{end}}
+  {{if .applied_fields_json}}
+    <h3>Nilai baru</h3>
+    <pre>{{.applied_fields_json}}</pre>
+  {{end}}
+  {{if and (eq $.Data.ApplyOn true) (eq .kind "apply") (eq .status "succeeded")}}
+    <form class="burst-restore-form" data-journal-id="{{.id}}" data-target-name="{{.target_name}}">
+      {{csrfField $.CSRFToken}}
+      <label>Ketik ulang nama target: <input name="confirm_target_name" autocomplete="off"></label>
+      <button class="btn small" type="submit">Restore nilai lama</button>
+      <span class="burst-restore-status"></span>
+    </form>
+  {{end}}
+</div>
+{{end}}
+{{if not .Data.Journal}}<div class="card"><p>Journal kosong.</p></div>{{end}}
+{{end}}
