@@ -43,6 +43,8 @@ type Service struct {
 	Burst        *BurstService
 	Simulator    *SimulatorService
 	APITester    *APITesterService
+	Nodara       *NodaraService
+	Notify       *NotifyService
 }
 
 // NewService menyusun semua service domain di atas 1 Core.
@@ -72,6 +74,8 @@ func NewService(db *store.DB, env *config.Env) *Service {
 	s.Burst = &BurstService{c2}
 	s.Simulator = &SimulatorService{c2}
 	s.APITester = &APITesterService{c2}
+	s.Nodara = &NodaraService{c2}
+	s.Notify = &NotifyService{c2}
 	return s
 }
 
@@ -79,7 +83,7 @@ func NewService(db *store.DB, env *config.Env) *Service {
 // Audit (Lampiran A.3: hanya nama aksi tertutup yang boleh ditulis)
 // -----------------------------------------------------------------------------
 
-// Nama aksi audit v1.0 (tahap 1 + Modul 9 + Modul 6/7).
+// Nama aksi audit v1.0 (tahap 1 + Modul 9 + Modul 6/7 + Modul 11 inti).
 const (
 	ActAdminLogin           = "admin.login"
 	ActAdminLogout          = "admin.logout"
