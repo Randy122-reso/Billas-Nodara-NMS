@@ -348,3 +348,20 @@ func (s *MikrotikService) customerRouter(ctx context.Context, customerID int64) 
 	}
 	return rid.Int64, nil
 }
+
+// CheckBurstTLS menolak apply/restore saat use_tls=1 dengan tls_insecure=1
+// tanpa fingerprint pin (kontrak §12.9). Daftar target boleh dibaca dengan
+// peringatan, tapi penulisan ditolak.
+func (s *MikrotikService) CheckBurstTLS(ctx context.Context, routerID int64) error {
+	var useTLS, insecure int
+	var fp string
+	if err := s.DB.Read.QueryRowContext(ctx,
+		`SELECT use_tls, tls_insecure, tls_cert_fingerprint_sha256 FROM routers WHERE id=?`, routerID).
+		Scan(&useTLS, &insecure, &fp); err != nil {
+		return fmt.Errorf("router %d tidak ditemukan", routerID)
+	}
+	if useTLS == 1 && insecure == 1 && fp == "" {
+		return errors.New("TLS insecure tanpa fingerprint tidak boleh untuk apply/restore (kontrak §12.9)")
+	}
+	return nil
+}
