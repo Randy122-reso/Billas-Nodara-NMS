@@ -1,0 +1,17 @@
+# Secret dan data
+.env
+*.db
+*.db-wal
+*.db-shm
+/data/
+
+# Build
+billas
+billas.exe
+dist/
+coverage.out
+
+# OS/editor
+.DS_Store
+Thumbs.db
+*.swp
