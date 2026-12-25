@@ -1,0 +1,73 @@
+{{/* admin/nodara.html: dashboard Modul 11 — banner aktivasi, node + status
+teks+warna, belum termap, event ringkas (Bab 15.2). JS hanya menggambar dari
+snapshot server; rumus status tidak diduplikasi di JS (§15.1). */ -}}
+{{define "content"}}
+<div class="card">
+  <h1>Nodara-NMS</h1>
+  {{if not .Data.RESTReady}}
+    <p class="warn-box">Kolektor belum terkonfigurasi: isi <code>NODARA_REST_PASS</code> (user <code>nodara-read</code> read-only) lalu restart. Status akan <code>not_configured</code> dan tidak membuat /ready gagal.</p>
+  {{end}}
+  {{if .Data.Demo}}<p class="warn-box">DEMO: data sintetis, tanpa penulisan monitoring.</p>{{end}}
+  <form method="post" action="/admin/nodara/poll-now">
+    {{csrfField $.CSRFToken}}
+    <button class="btn small" type="submit">Polling sekarang</button>
+  </form>
+  <p>Interval dasar: {{.Data.PollSec}}s · data basi setelah {{.Data.StaleAfter}}× interval · <a href="/admin/nodara/events/stream" target="_blank">SSE stream</a></p>
+</div>
+<div class="card">
+  <h2>Node</h2>
+  <div class="table-scroll"><table class="data">
+    <thead><tr><th>ID</th><th>Jenis</th><th>Nama</th><th>Kode</th><th>Wilayah</th><th>Status</th><th>Eligible</th><th>Online</th><th>Offline</th><th>%</th><th>Kepastian</th></tr></thead>
+    <tbody>
+    {{range .Data.Nodes}}
+      <tr>
+        <td>{{.id}}</td><td>{{.nodeType}}</td><td>{{.nama}}</td>
+        <td><code>{{.kodeTampil}}</code></td><td>{{.wilayah}}</td>
+        <td><strong>{{.status}}</strong>{{if .kandidat}} (kandidat){{end}}{{if .burst}} · burst{{end}}</td>
+        <td>{{.eligible}}</td><td>{{.online}}</td><td>{{.offline}}</td><td>{{.persen}}%</td>
+        <td>{{.certainty}}</td>
+      </tr>
+    {{else}}
+      <tr><td colspan="11">Belum ada node. Buat OLT → PON → ODC → ODP dari atas, lalu assign pelanggan per ODP.</td></tr>
+    {{end}}
+    </tbody>
+  </table></div>
+</div>
+<div class="card">
+  <h2>Belum termap</h2>
+  <div class="table-scroll"><table class="data">
+    <thead><tr><th>ID</th><th>Router</th><th>Username</th><th>Online</th><th>IP</th><th>Tautkan</th></tr></thead>
+    <tbody>
+    {{range .Data.Unmapped}}
+      <tr>
+        <td>{{.id}}</td><td>{{.router_id}}</td><td><code>{{.pppoe_username}}</code></td>
+        <td>{{if .online}}online{{else}}offline{{end}}</td><td>{{.ip_address}}</td>
+        <td>
+          <form method="post" action="/admin/nodara/unmapped/{{.id}}/link" class="inline-form">
+            {{csrfField $.CSRFToken}}
+            <input name="customer_id" type="number" min="1" placeholder="ID customer" style="width:110px">
+            <button class="btn small" type="submit">Link</button>
+          </form>
+        </td>
+      </tr>
+    {{else}}
+      <tr><td colspan="6">Semua secret sudah termap.</td></tr>
+    {{end}}
+    </tbody>
+  </table></div>
+</div>
+<div class="card">
+  <h2>Event terbaru</h2>
+  <div class="table-scroll"><table class="data">
+    <thead><tr><th>Waktu</th><th>Jenis</th><th>Severity</th><th>Pesan</th></tr></thead>
+    <tbody>
+    {{range .Data.Events}}
+      <tr><td>{{.created_at}}</td><td>{{.jenis}}</td><td>{{.severity}}</td><td>{{.pesan}}</td></tr>
+    {{else}}
+      <tr><td colspan="4">Belum ada event.</td></tr>
+    {{end}}
+    </tbody>
+  </table></div>
+  <p><a href="/admin/nodara/events">Semua event</a></p>
+</div>
+{{end}}

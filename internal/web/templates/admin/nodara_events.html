@@ -1,0 +1,29 @@
+{{/* admin/nodara_events.html: event log dengan filter jenis (Bab 15.2). */ -}}
+{{define "content"}}
+<div class="card">
+  <h1>Event Nodara</h1>
+  <p>Filter:
+    <a href="/admin/nodara/events">semua</a> ·
+    <a href="/admin/nodara/events?jenis=customer_online">customer_online</a> ·
+    <a href="/admin/nodara/events?jenis=customer_offline">customer_offline</a> ·
+    <a href="/admin/nodara/events?jenis=sync_putus">sync_putus</a> ·
+    <a href="/admin/nodara/events?jenis=sync_pulih">sync_pulih</a>
+  </p>
+</div>
+<div class="card">
+  <div class="table-scroll"><table class="data">
+    <thead><tr><th>ID</th><th>Waktu</th><th>Jenis</th><th>Severity</th><th>Node</th><th>Customer</th><th>Terdampak</th><th>Pesan</th></tr></thead>
+    <tbody>
+    {{range .Data.Events}}
+      <tr>
+        <td>{{.id}}</td><td>{{.created_at}}</td><td>{{.jenis}}</td><td>{{.severity}}</td>
+        <td>{{.node_id}}</td><td>{{.customer_id}}</td>
+        <td>{{.terdampak}}/{{.total}}</td><td>{{.pesan}}</td>
+      </tr>
+    {{else}}
+      <tr><td colspan="8">Tidak ada event pada filter ini.</td></tr>
+    {{end}}
+    </tbody>
+  </table></div>
+</div>
+{{end}}

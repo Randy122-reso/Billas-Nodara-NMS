@@ -1,0 +1,50 @@
+{{/* admin/nodara_customers.html: daftar pelanggan monitoring + belum termap
+(Bab 15.2). Tanpa nomor HP dan tanpa field uang (kontrak snapshot §12.11). */ -}}
+{{define "content"}}
+<div class="card">
+  <h1>Pelanggan Monitoring</h1>
+  <form method="get" action="/admin/nodara/customers" class="inline-form">
+    <input name="q" placeholder="Cari nama atau username" value="{{.Data.Query}}">
+    <button class="btn small" type="submit">Cari</button>
+  </form>
+</div>
+<div class="card">
+  <div class="table-scroll"><table class="data">
+    <thead><tr><th>ID</th><th>Nama</th><th>Username</th><th>Wilayah</th><th>Status</th><th>IP</th><th>Sesi</th><th>Label</th></tr></thead>
+    <tbody>
+    {{range .Data.Customers}}
+      <tr>
+        <td>{{.id}}</td><td>{{.nama}}</td><td><code>{{.pppoe_username}}</code></td>
+        <td>{{.wilayah}}</td><td>{{.status}}</td><td>{{.ip_address}}</td>
+        <td>{{.session_count}}</td><td>{{.label}}</td>
+      </tr>
+    {{else}}
+      <tr><td colspan="8">Belum ada pelanggan monitoring.</td></tr>
+    {{end}}
+    </tbody>
+  </table></div>
+</div>
+<div class="card">
+  <h2>Secret belum termap</h2>
+  <div class="table-scroll"><table class="data">
+    <thead><tr><th>ID</th><th>Router</th><th>Username</th><th>Online</th><th>IP</th><th>Tautkan</th></tr></thead>
+    <tbody>
+    {{range .Data.Unmapped}}
+      <tr>
+        <td>{{.id}}</td><td>{{.router_id}}</td><td><code>{{.pppoe_username}}</code></td>
+        <td>{{if .online}}online{{else}}offline{{end}}</td><td>{{.ip_address}}</td>
+        <td>
+          <form method="post" action="/admin/nodara/unmapped/{{.id}}/link" class="inline-form">
+            {{csrfField $.CSRFToken}}
+            <input name="customer_id" type="number" min="1" placeholder="ID customer" style="width:110px">
+            <button class="btn small" type="submit">Link</button>
+          </form>
+        </td>
+      </tr>
+    {{else}}
+      <tr><td colspan="6">Semua secret sudah termap.</td></tr>
+    {{end}}
+    </tbody>
+  </table></div>
+</div>
+{{end}}
