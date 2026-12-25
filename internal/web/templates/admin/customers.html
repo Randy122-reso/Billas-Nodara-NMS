@@ -1,0 +1,85 @@
+{{/* admin/customers.html: tabel + form customer, kode tetap, saldo, garansi (15.2). */ -}}
+{{define "content"}}
+<div class="card">
+  <h1>Pelanggan</h1>
+  <form method="get" action="/admin/customers" class="inline-form">
+    <input name="q" value="{{.Data.Q}}" placeholder="Cari kode / nama / username" style="padding:10px;border:1px solid #d9dee6;border-radius:8px">
+    <select name="status">
+      <option value="">Semua status</option>
+      <option value="active" {{selected .Data.Status "active"}}>Aktif</option>
+      <option value="isolated" {{selected .Data.Status "isolated"}}>Isolir</option>
+      <option value="stopped" {{selected .Data.Status "stopped"}}>Berhenti</option>
+    </select>
+    <button class="btn secondary small" type="submit">Cari</button>
+  </form>
+</div>
+<div class="card">
+  <h2>Tambah / ubah pelanggan</h2>
+  <form method="post" action="/admin/customers">
+    {{csrfField .CSRFToken}}
+    <input type="hidden" name="action" value="create">
+    <div class="grid" style="grid-template-columns:repeat(auto-fill,minmax(220px,1fr))">
+      <div class="field"><label>Kode pelanggan *</label><input name="customer_code" required placeholder="PLG-001"></div>
+      <div class="field"><label>Nama *</label><input name="full_name" required></div>
+      <div class="field"><label>Telepon</label><input name="phone"></div>
+      <div class="field"><label>Username PPPoE</label><input name="pppoe_username" placeholder="opsional"></div>
+      <div class="field"><label>Paket</label>
+        <select name="package_id">
+          <option value="">- pilih paket -</option>
+          {{range .Data.Packages}}{{if eq .ServiceType "pppoe"}}<option value="{{.ID}}">{{.Name}}</option>{{end}}{{end}}
+        </select></div>
+      <div class="field"><label>Router</label>
+        <select name="router_id">
+          <option value="">- tanpa router -</option>
+        </select></div>
+      <div class="field"><label>Anchor tanggal</label><input name="billing_anchor_day" type="number" min="1" max="31" placeholder="1-31"></div>
+      <div class="field"><label>Catatan</label><input name="notes"></div>
+    </div>
+    <button class="btn" type="submit">Simpan pelanggan</button>
+  </form>
+</div>
+<div class="card">
+  <h2>Daftar pelanggan</h2>
+  <div class="table-scroll"><table class="data">
+    <thead><tr><th>ID</th><th>Kode</th><th>Nama</th><th>Status</th><th>Paket</th><th>PPPoE</th><th>Saldo</th><th>Berlaku</th><th>Garansi</th><th>Kode tetap</th><th>Portal</th><th>Aksi</th></tr></thead>
+    <tbody>
+    {{range .Data.Customers}}
+      <tr>
+        <td>{{.ID}}</td><td>{{.CustomerCode}}</td><td>{{.FullName}}</td>
+        <td><span class="badge {{.Status}}">{{if eq .Status "active"}}Aktif{{else if eq .Status "isolated"}}Isolir{{else}}Berhenti{{end}}</span></td>
+        <td>{{.PackageName}}</td><td>{{.PppoeUsername.String}}</td>
+        <td>{{rupiah .BalanceIDR}}</td>
+        <td>{{if .PaidUntil.Valid}}{{tanggal .PaidUntil.String}}{{else}}-{{end}}</td>
+        <td>{{if .GuaranteedTo.Valid}}{{tanggal .GuaranteedTo.String}}{{else}}-{{end}}</td>
+        <td>
+          <form method="post" action="/admin/customers/{{.ID}}/qris-fixed-code" class="inline-form" data-confirm="Assign kode tetap otomatis (terkecil yang bebas)?">
+            {{csrfField $.CSRFToken}}
+            <input name="fixed_code" type="number" min="1" max="999" placeholder="kode" style="width:80px">
+            <button class="btn small" type="submit">Assign</button>
+          </form>
+        </td>
+        <td>
+          <form method="post" action="/admin/customers" class="inline-form">
+            {{csrfField $.CSRFToken}}
+            <input type="hidden" name="action" value="set_portal_password">
+            <input type="hidden" name="id" value="{{.ID}}">
+            <input name="portal_password" type="password" placeholder="min 8" style="width:110px">
+            <button class="btn small secondary" type="submit">Set</button>
+          </form>
+        </td>
+        <td>
+          {{if ne .Status "stopped"}}
+          <form method="post" action="/admin/customers" class="inline-form" data-confirm="Hentikan pelanggan ini? Kode tetap masuk karantina.">
+            {{csrfField $.CSRFToken}}
+            <input type="hidden" name="action" value="stop">
+            <input type="hidden" name="id" value="{{.ID}}">
+            <button class="btn small danger" type="submit">Stop</button>
+          </form>
+          {{end}}
+        </td>
+      </tr>
+    {{end}}
+    </tbody>
+  </table></div>
+</div>
+{{end}}

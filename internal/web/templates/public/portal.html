@@ -1,0 +1,76 @@
+{{/* public/portal.html: daftar paket hotspot aktif, harga, durasi, tombol beli (15.2). */ -}}
+{{define "content"}}
+<div class="card">
+  <h1>Paket Hotspot {{.Brand}}</h1>
+  <p>Pilih paket, bayar dengan QRIS statis nominal terkunci. Voucher aktif sesuai durasi paket.</p>
+  {{if not .Data.QrisReady}}
+    <div class="flash err">Pembayaran QRIS belum tersedia. Silakan hubungi admin.</div>
+  {{end}}
+</div>
+<div class="grid paket">
+  {{range .Data.Packages}}
+  <div class="card paket-kartu">
+    <h3>{{.Name}}</h3>
+    <div class="harga">{{rupiah .PriceIDR}}</div>
+    <div>{{.DurationDays.Int64}} hari</div>
+    {{if .Description}}<p>{{.Description}}</p>{{end}}
+    {{if $.Data.QrisReady}}
+      <button class="btn" data-package-id="{{.ID}}" data-buy>Beli Sekarang</button>
+    {{else}}
+      <button class="btn" disabled style="opacity:.5">Pembayaran belum tersedia</button>
+    {{end}}
+  </div>
+  {{end}}
+</div>
+<div class="card" id="order-panel" style="display:none">
+  <h2>Pesanan</h2>
+  <div id="order-body"></div>
+  <div>Status: <span id="poll-status" data-kind="pay"></span></div>
+</div>
+<script>
+/* Tombol beli: POST /api/pay/create lalu tampilkan QR + poster (alur 14.1). */
+document.querySelectorAll("[data-buy]").forEach(function (btn) {
+  btn.addEventListener("click", function () {
+    var packageId = btn.getAttribute("data-package-id");
+    fetch("/api/pay/create", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "Accept": "application/json" },
+      body: JSON.stringify({ package_id: parseInt(packageId, 10), gateway: "qris_static" })
+    }).then(function (res) { return res.json().then(function (j) { return { ok: res.ok, j: j }; }); })
+      .then(function (r) {
+        var panel = document.getElementById("order-panel");
+        var body = document.getElementById("order-body");
+        panel.style.display = "block";
+        if (!r.ok) {
+          body.textContent = r.j.message || "Order gagal dibuat";
+          return;
+        }
+        var j = r.j;
+        var html = "";
+        if (j.poster && j.poster.Show) {
+          html += '<div class="poster"><div class="brand-row">' +
+            '<span class="brand-text">' + (j.poster.Brand || "") + '</span></div>' +
+            '<div class="qris-title">QRIS</div><div class="merchant">' + (j.poster.Merchant || "") + '</div>' +
+            '<div class="qr"><img src="' + j.poster.QRDataURI + '" width="280" height="280" alt="QR"></div>' +
+            '<div class="nominal">' + (j.poster.Payable || "") + '</div>' +
+            '<div class="instruksi">Scan dan bayar sesuai nominal, jangan diubah.</div></div>';
+        } else if (j.qr_string) {
+          html += '<div class="qr-polos"><img src="data:image/svg+xml;utf8,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22/%3E" alt="QR" width="0" height="0"><img id="qr-img" src="" alt="QR"></div>';
+        }
+        html += '<p>Nominal terkunci: <strong>Rp' + Number(j.payable_amount).toLocaleString("id-ID") + '</strong></p>';
+        html += '<p>Order berlaku sampai <span class="countdown" data-expires-at="' + j.expires_at + '"></span></p>';
+        html += '<p>Halaman voucher: <a href="/voucher/' + j.order_id + '">/voucher/' + j.order_id + '</a></p>';
+        body.innerHTML = html;
+        var ps = document.getElementById("poll-status");
+        ps.setAttribute("data-order-id", j.order_id);
+        ps.textContent = "Menunggu pembayaran...";
+        window.billasPolling(j.order_id, "pay");
+        window.billasCountdown();
+      })
+      .catch(function () {
+        document.getElementById("order-body").textContent = "Gagal menghubungi server";
+      });
+  });
+});
+</script>
+{{end}}

@@ -1,0 +1,57 @@
+{{/* admin/reconciliation.html: papan rekonsiliasi umum dan batch (15.2). */ -}}
+{{define "content"}}
+<div class="card">
+  <h1>Rekonsiliasi Umum</h1>
+  <p>Webhook mismatch/unmatched dan pembayaran tanpa referensi.</p>
+</div>
+<div class="card">
+  <h2>Webhook mismatch / unmatched</h2>
+  {{if .Data.Webhooks}}
+  <div class="table-scroll"><table class="data">
+    <thead><tr><th>ID</th><th>Provider</th><th>Merchant ref</th><th>Nominal</th><th>Status</th><th>Waktu</th></tr></thead>
+    <tbody>
+    {{range .Data.Webhooks}}
+      <tr><td>{{.ID}}</td><td>{{.Provider}}</td><td>{{.MerchantRef}}</td>
+      <td>{{rupiah .Amount}}</td><td><span class="badge {{.Status}}">{{.Status}}</span></td>
+      <td>{{tanggalWaktu .CreatedAt}}</td></tr>
+    {{end}}
+    </tbody>
+  </table></div>
+  {{else}}<p>Tidak ada webhook bermasalah.</p>{{end}}
+</div>
+<div class="card">
+  <h2>Pembayaran unmatched (QRIS statis)</h2>
+  {{if .Data.Unmatched}}
+  <div class="table-scroll"><table class="data">
+    <thead><tr><th>ID</th><th>Nominal</th><th>Catatan</th><th>Ref bank</th><th>Waktu</th></tr></thead>
+    <tbody>
+    {{range .Data.Unmatched}}
+      <tr><td>#{{.ID}}</td><td>{{rupiah .ClaimedAmount}}</td><td>{{.Note}}</td><td>{{.BankRef}}</td><td>{{tanggalWaktu .ClaimedAt}}</td></tr>
+    {{end}}
+    </tbody>
+  </table></div>
+  <form method="post" action="/admin/reconciliation/batch">
+    {{csrfField .CSRFToken}}
+    <button class="btn secondary" name="mode" value="preview" type="submit">Pratinjau batch</button>
+    <button class="btn" name="mode" value="apply" type="submit" data-confirm="Terapkan batch: cocokkan semua unmatched ber-nominal sama ke invoice unpaid terbaru?">Terapkan batch</button>
+  </form>
+  {{else}}<p>Tidak ada pembayaran unmatched.</p>{{end}}
+</div>
+<div class="card">
+  <h2>Cocokkan manual ke invoice</h2>
+  <form method="post" action="/admin/reconciliation/confirm">
+    {{csrfField .CSRFToken}}
+    <div class="field"><label>Pembayaran unmatched</label>
+      <select name="unmatched_id">
+        <option value="">- pilih -</option>
+        {{range .Data.Unmatched}}<option value="{{.ID}}">#{{.ID}} — {{rupiah .ClaimedAmount}}</option>{{end}}
+      </select></div>
+    <div class="field"><label>Invoice tujuan</label>
+      <select name="invoice_id">
+        <option value="">- pilih invoice unpaid -</option>
+        {{range .Data.Invoices}}<option value="{{.ID}}">{{.InvoiceNumber}} — {{.CustomerName}} — {{rupiah .PayableAmount}}</option>{{end}}
+      </select></div>
+    <button class="btn" type="submit" data-confirm="Cocokkan pembayaran ke invoice ini? Nominal wajib persis.">Cocokkan</button>
+  </form>
+</div>
+{{end}}

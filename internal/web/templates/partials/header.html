@@ -1,0 +1,37 @@
+{{define "partial_header"}}
+{{/* Header brand + navigasi sesuai peran (kontrak 15.1). */ -}}
+<header class="site-header">
+  <div class="wrap">
+    <a class="brand" href="/">
+      <img src="/assets/rnet.svg" alt="Logo {{.Brand}}">
+      <span>{{.Brand}}</span>
+    </a>
+    {{if .IsAdmin}}
+      {{template "partial_admin_menu" .}}
+    {{end}}
+    <nav class="menu" style="margin-left:auto">
+      {{if .IsAdmin}}
+        <form id="logout-form" method="post" action="/admin/logout" class="inline-form">
+          {{csrfField .CSRFToken}}
+        </form>
+        <a href="/admin/dashboard">Dashboard</a>
+        <a href="#" onclick="document.getElementById('logout-form').submit();return false">Keluar</a>
+      {{else if .Session}}
+        {{if eq .Session.UserType "customer"}}
+          <a href="/portal/check">Tagihan</a>
+          <a href="/portal/qris-unique">QRIS Tetap</a>
+          <a href="/portal/account">Saldo</a>
+          <form id="logout-form-c" method="post" action="/portal/logout" class="inline-form">
+            {{csrfField .CSRFToken}}
+          </form>
+          <a href="#" onclick="document.getElementById('logout-form-c').submit();return false">Keluar</a>
+        {{end}}
+      {{else}}
+        <a href="/portal/login">Portal Pelanggan</a>
+        <a href="/admin/login">Admin</a>
+      {{end}}
+    </nav>
+  </div>
+</header>
+
+{{end}}

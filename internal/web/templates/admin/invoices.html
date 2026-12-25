@@ -1,0 +1,70 @@
+{{/* admin/invoices.html: tabel + form invoice, filter status (15.2). */ -}}
+{{define "content"}}
+<div class="card">
+  <h1>Invoice</h1>
+  <form method="get" action="/admin/invoices" class="inline-form">
+    <select name="status">
+      <option value="">Semua</option>
+      <option value="unpaid" {{selected .Data.Status "unpaid"}}>Belum bayar</option>
+      <option value="paid" {{selected .Data.Status "paid"}}>Lunas</option>
+      <option value="expired" {{selected .Data.Status "expired"}}>Kedaluwarsa</option>
+      <option value="cancelled" {{selected .Data.Status "cancelled"}}>Dibatalkan</option>
+    </select>
+    <button class="btn secondary small" type="submit">Filter</button>
+  </form>
+</div>
+<div class="card">
+  <h2>Buat invoice manual</h2>
+  <form method="post" action="/admin/invoices">
+    {{csrfField .CSRFToken}}
+    <input type="hidden" name="action" value="create">
+    <div class="field"><label>Pelanggan</label>
+      <select name="customer_id">
+        <option value="">- pilih pelanggan -</option>
+        {{range .Data.Customers}}
+        <option value="{{.ID}}">{{.CustomerCode}} — {{.FullName}}</option>
+        {{end}}
+      </select>
+    </div>
+    <p>Payable = harga paket + kode tetap pelanggan (Modul 8). Periode mengikuti paid_until pelanggan.</p>
+    <button class="btn" type="submit">Buat invoice</button>
+  </form>
+</div>
+<div class="card">
+  <h2>Daftar invoice</h2>
+  <div class="table-scroll"><table class="data">
+    <thead><tr><th>Nomor</th><th>Pelanggan</th><th>Periode</th><th>Tagihan</th><th>Kode</th><th>Total</th><th>Tempo</th><th>Status</th><th>Aksi</th></tr></thead>
+    <tbody>
+    {{range .Data.Invoices}}
+      <tr>
+        <td>{{.InvoiceNumber}}</td>
+        <td>{{.CustomerName}}</td>
+        <td>{{tanggal .PeriodStart}} – {{tanggal .PeriodEnd}}</td>
+        <td>{{rupiah .BaseAmount}}</td>
+        <td>{{.UniqueCode}}</td>
+        <td>{{rupiah .PayableAmount}}</td>
+        <td>{{tanggal .DueDate}}</td>
+        <td><span class="badge {{.Status}}">{{if eq .Status "unpaid"}}Belum bayar{{else if eq .Status "paid"}}Lunas{{else if eq .Status "expired"}}Kedaluwarsa{{else}}Dibatalkan{{end}}</span></td>
+        <td>
+          {{if eq .Status "unpaid"}}
+            <form method="post" action="/admin/invoices" class="inline-form" data-confirm="Tandai lunas manual? Tempo pelanggan akan maju.">
+              {{csrfField $.CSRFToken}}
+              <input type="hidden" name="action" value="mark_paid">
+              <input type="hidden" name="id" value="{{.ID}}">
+              <input type="hidden" name="paid_amount" value="{{.PayableAmount}}">
+              <button class="btn small" type="submit">Lunas</button>
+            </form>
+            <form method="post" action="/admin/invoices" class="inline-form" data-confirm="Batalkan invoice ini?">
+              {{csrfField $.CSRFToken}}
+              <input type="hidden" name="action" value="cancel">
+              <input type="hidden" name="id" value="{{.ID}}">
+              <button class="btn small danger" type="submit">Batal</button>
+            </form>
+          {{end}}
+        </td>
+      </tr>
+    {{end}}
+    </tbody>
+  </table></div>
+</div>
+{{end}}

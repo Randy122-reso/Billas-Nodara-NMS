@@ -1,0 +1,44 @@
+{{/* customer/invoice.html: detail invoice, periode, payable, metode bayar (15.2). */ -}}
+{{define "content"}}
+<div class="card">
+  <h1>Invoice {{.Data.Invoice.InvoiceNumber}}</h1>
+  <p>Status: <span class="badge {{.Data.Invoice.Status}}">{{if eq .Data.Invoice.Status "unpaid"}}Belum bayar{{else if eq .Data.Invoice.Status "paid"}}Lunas{{else}}{{.Data.Invoice.Status}}{{end}}</span></p>
+  <div class="table-scroll"><table class="data">
+    <tbody>
+    <tr><th>Pelanggan</th><td>{{.Data.Invoice.CustomerName}} ({{.Data.Invoice.CustomerCode}})</td></tr>
+    <tr><th>Paket</th><td>{{.Data.Invoice.PackageName}}</td></tr>
+    <tr><th>Periode</th><td>{{tanggal .Data.Invoice.PeriodStart}} – {{tanggal .Data.Invoice.PeriodEnd}}</td></tr>
+    <tr><th>Tagihan</th><td>{{rupiah .Data.Invoice.BaseAmount}}</td></tr>
+    <tr><th>Kode unik</th><td>{{.Data.Invoice.UniqueCode}}</td></tr>
+    <tr><th>Total bayar</th><td><strong>{{rupiah .Data.Invoice.PayableAmount}}</strong></td></tr>
+    <tr><th>Jatuh tempo</th><td>{{tanggal .Data.Invoice.DueDate}}</td></tr>
+    {{if .Data.Invoice.PaidAt.Valid}}<tr><th>Dibayar</th><td>{{tanggalWaktu .Data.Invoice.PaidAt.String}}</td></tr>{{end}}
+    </tbody>
+  </table></div>
+</div>
+{{if eq .Data.Invoice.Status "unpaid"}}
+<div class="card">
+  <h2>Metode pembayaran</h2>
+  {{if .Data.Poster}}
+    {{template "partial_qris_poster" .Data.Poster}}
+  {{end}}
+  {{if not .Data.Poster}}
+    <p>QR pembayaran belum tersedia untuk invoice ini. Hubungi admin.</p>
+  {{end}}
+  {{if .Data.Invoice.QRString.Valid}}
+    <p><a class="btn" href="/portal/payment-status/{{.Data.Invoice.ID}}">Buka status pembayaran</a></p>
+  {{end}}
+  <form method="post" action="/portal/pay/{{.Data.Invoice.ID}}" data-confirm="Bayar invoice ini dengan QRIS statis?">
+    {{csrfField $.CSRFToken}}
+    <input type="hidden" name="method" value="qris_static">
+    <button class="btn" type="submit">Saya akan bayar via QRIS</button>
+  </form>
+  <form method="post" action="/portal/invoice/{{.Data.Invoice.ID}}/claim-paid"
+        data-confirm="Kirim klaim sudah bayar? Admin akan memverifikasi dari riwayat merchant.">
+    {{csrfField $.CSRFToken}}
+    <button class="btn secondary" type="submit">Saya sudah bayar</button>
+  </form>
+  <p class="warn-box">Klik "Saya sudah bayar" hanya membuat klaim menunggu verifikasi admin. Masa berlaku baru maju setelah admin mengonfirmasi dari riwayat merchant.</p>
+</div>
+{{end}}
+{{end}}

@@ -3,70 +3,70 @@
 package domain
 
 import (
-	"context"
-	"database/sql"
+        "context"
+        "database/sql"
 
-	"github.com/Randy122-reso/Billas-Nodara-NMS/internal/config"
-	"github.com/Randy122-reso/Billas-Nodara-NMS/internal/store"
-	"github.com/Randy122-reso/Billas-Nodara-NMS/internal/support"
+        "github.com/Randy122-reso/Billas-Nodara-NMS/internal/config"
+        "github.com/Randy122-reso/Billas-Nodara-NMS/internal/store"
+        "github.com/Randy122-reso/Billas-Nodara-NMS/internal/support"
 )
 
 // Core adalah kumpulan dependensi domain yang dipakai semua service.
 type Core struct {
-	DB         *store.DB
-	Env        *config.Env
-	EncryptKey []byte
-	// S menunjuk Service induk agar service bisa memanggil service lain
-	// (misal cron memanggil invoices). Diisi NewService sesudah semua service
-	// dibuat; konstruktor service lain dilarang dipanggil sebelum itu.
-	S *Service
+        DB         *store.DB
+        Env        *config.Env
+        EncryptKey []byte
+        // S menunjuk Service induk agar service bisa memanggil service lain
+        // (misal cron memanggil invoices). Diisi NewService sesudah semua service
+        // dibuat; konstruktor service lain dilarang dipanggil sebelum itu.
+        S *Service
 }
 
 // Service menyatukan semua service domain.
 type Service struct {
-	Core
-	Audit        *AuditService
-	Settings     *SettingsService
-	Packages     *PackageService
-	Customers    *CustomerService
-	Invoices     *InvoiceService
-	Orders       *OrderService
-	Vouchers     *VoucherService
-	PaymentAccts *PaymentAccountService
-	Reconcile    *ReconciliationService
-	Webhook      *WebhookService
-	Captive      *CaptiveService
-	Retry        *RetryService
-	Cron         *CronService
-	Analytics    *AnalyticsService
-	Users        *UserService
-	Routers      *RouterService
+        Core
+        Audit        *AuditService
+        Settings     *SettingsService
+        Packages     *PackageService
+        Customers    *CustomerService
+        Invoices     *InvoiceService
+        Orders       *OrderService
+        Vouchers     *VoucherService
+        PaymentAccts *PaymentAccountService
+        Reconcile    *ReconciliationService
+        Webhook      *WebhookService
+        Captive      *CaptiveService
+        Retry        *RetryService
+        Cron         *CronService
+        Analytics    *AnalyticsService
+        Users        *UserService
+        Routers      *RouterService
 }
 
 // NewService menyusun semua service domain di atas 1 Core.
 func NewService(db *store.DB, env *config.Env) *Service {
-	c := Core{DB: db, Env: env, EncryptKey: env.EncryptionKey}
-	s := &Service{Core: c}
-	s.S = s
-	// Core dengan S terisi: semua service dapat memanggil service lain.
-	c2 := Core{DB: db, Env: env, EncryptKey: env.EncryptionKey, S: s}
-	s.Audit = &AuditService{c2}
-	s.Settings = &SettingsService{c2}
-	s.Packages = &PackageService{c2}
-	s.Customers = &CustomerService{c2}
-	s.Invoices = &InvoiceService{c2}
-	s.Orders = &OrderService{c2}
-	s.Vouchers = &VoucherService{c2}
-	s.PaymentAccts = &PaymentAccountService{c2}
-	s.Reconcile = &ReconciliationService{c2}
-	s.Webhook = &WebhookService{c2}
-	s.Captive = &CaptiveService{c2}
-	s.Retry = &RetryService{c2}
-	s.Cron = &CronService{c2}
-	s.Analytics = &AnalyticsService{c2}
-	s.Users = &UserService{c2}
-	s.Routers = &RouterService{c2}
-	return s
+        c := Core{DB: db, Env: env, EncryptKey: env.EncryptionKey}
+        s := &Service{Core: c}
+        s.S = s
+        // Core dengan S terisi: semua service dapat memanggil service lain.
+        c2 := Core{DB: db, Env: env, EncryptKey: env.EncryptionKey, S: s}
+        s.Audit = &AuditService{c2}
+        s.Settings = &SettingsService{c2}
+        s.Packages = &PackageService{c2}
+        s.Customers = &CustomerService{c2}
+        s.Invoices = &InvoiceService{c2}
+        s.Orders = &OrderService{c2}
+        s.Vouchers = &VoucherService{c2}
+        s.PaymentAccts = &PaymentAccountService{c2}
+        s.Reconcile = &ReconciliationService{c2}
+        s.Webhook = &WebhookService{c2}
+        s.Captive = &CaptiveService{c2}
+        s.Retry = &RetryService{c2}
+        s.Cron = &CronService{c2}
+        s.Analytics = &AnalyticsService{c2}
+        s.Users = &UserService{c2}
+        s.Routers = &RouterService{c2}
+        return s
 }
 
 // -----------------------------------------------------------------------------
@@ -75,55 +75,55 @@ func NewService(db *store.DB, env *config.Env) *Service {
 
 // Nama aksi audit v1.0 tahap 1. Menambah nama wajib lewat perubahan dokumen.
 const (
-	ActAdminLogin           = "admin.login"
-	ActAdminLogout          = "admin.logout"
-	ActCustomerLogin        = "customer.login"
-	ActCustomerCreated      = "customer.created"
-	ActCustomerUpdated      = "customer.updated"
-	ActCustomerStopped      = "customer.stopped"
-	ActCustomerIsolated     = "customer.isolated"
-	ActCustomerReactivated  = "customer.reactivated"
-	ActBalanceCredited      = "customer.balance_credited"
-	ActBalanceDebited       = "customer.balance_debited"
-	ActGuaranteeExtended    = "customer.guarantee_extended"
-	ActPackageCreated       = "package.created"
-	ActPackageUpdated       = "package.updated"
-	ActRouterCreated        = "router.created"
-	ActRouterUpdated        = "router.updated"
-	ActInvoiceCreated       = "invoice.created"
-	ActInvoicePaid          = "invoice.paid"
-	ActInvoiceRebased       = "invoice.rebased"
-	ActInvoiceExpired       = "invoice.expired"
-	ActInvoiceCancelled     = "invoice.cancelled"
-	ActOrderCreated         = "order.created"
-	ActOrderPaid            = "order.paid"
-	ActOrderExpired         = "order.expired"
-	ActVoucherCreated       = "voucher.created"
-	ActVoucherRevoked       = "voucher.revoked"
-	ActVoucherPasswordShown = "voucher.password_shown"
-	ActPaymentAcctCreated   = "payment_account.created"
-	ActQrisUniqueCreated    = "qris_unique.created"
-	ActQrisUniqueDeact      = "qris_unique.deactivated"
-	ActFixedCodeAssigned    = "qris_fixed_code.assigned"
-	ActFixedCodeRegen       = "qris_fixed_code.regenerated"
-	ActFixedCodeQuarantined = "qris_fixed_code.quarantined"
-	ActClaimCreated         = "qris_claim.created"
-	ActClaimConfirmed       = "qris_claim.confirmed"
-	ActClaimRejected        = "qris_claim.rejected"
-	ActUnmatchedRecorded    = "qris_unmatched.recorded"
-	ActUnmatchedMatched     = "qris_unmatched.matched"
-	ActWebhookProcessed     = "webhook.processed"
-	ActWebhookInvalid       = "webhook.invalid"
-	ActWebhookMismatch      = "webhook.mismatch"
-	ActWebhookUnmatched     = "webhook.unmatched"
-	ActSettingsUpdated      = "settings.updated"
-	ActCronTaskRan          = "cron.task_ran"
-	ActBackupCreated        = "backup.created"
-	ActRetryDead            = "retry.dead"
-	ActUserCreated          = "user.created"
-	ActUserRoleUpdated      = "user.role_updated"
-	ActUserDeactivated      = "user.deactivated"
-	ActUserPasswordReset    = "user.password_reset"
+        ActAdminLogin           = "admin.login"
+        ActAdminLogout          = "admin.logout"
+        ActCustomerLogin        = "customer.login"
+        ActCustomerCreated      = "customer.created"
+        ActCustomerUpdated      = "customer.updated"
+        ActCustomerStopped      = "customer.stopped"
+        ActCustomerIsolated     = "customer.isolated"
+        ActCustomerReactivated  = "customer.reactivated"
+        ActBalanceCredited      = "customer.balance_credited"
+        ActBalanceDebited       = "customer.balance_debited"
+        ActGuaranteeExtended    = "customer.guarantee_extended"
+        ActPackageCreated       = "package.created"
+        ActPackageUpdated       = "package.updated"
+        ActRouterCreated        = "router.created"
+        ActRouterUpdated        = "router.updated"
+        ActInvoiceCreated       = "invoice.created"
+        ActInvoicePaid          = "invoice.paid"
+        ActInvoiceRebased       = "invoice.rebased"
+        ActInvoiceExpired       = "invoice.expired"
+        ActInvoiceCancelled     = "invoice.cancelled"
+        ActOrderCreated         = "order.created"
+        ActOrderPaid            = "order.paid"
+        ActOrderExpired         = "order.expired"
+        ActVoucherCreated       = "voucher.created"
+        ActVoucherRevoked       = "voucher.revoked"
+        ActVoucherPasswordShown = "voucher.password_shown"
+        ActPaymentAcctCreated   = "payment_account.created"
+        ActQrisUniqueCreated    = "qris_unique.created"
+        ActQrisUniqueDeact      = "qris_unique.deactivated"
+        ActFixedCodeAssigned    = "qris_fixed_code.assigned"
+        ActFixedCodeRegen       = "qris_fixed_code.regenerated"
+        ActFixedCodeQuarantined = "qris_fixed_code.quarantined"
+        ActClaimCreated         = "qris_claim.created"
+        ActClaimConfirmed       = "qris_claim.confirmed"
+        ActClaimRejected        = "qris_claim.rejected"
+        ActUnmatchedRecorded    = "qris_unmatched.recorded"
+        ActUnmatchedMatched     = "qris_unmatched.matched"
+        ActWebhookProcessed     = "webhook.processed"
+        ActWebhookInvalid       = "webhook.invalid"
+        ActWebhookMismatch      = "webhook.mismatch"
+        ActWebhookUnmatched     = "webhook.unmatched"
+        ActSettingsUpdated      = "settings.updated"
+        ActCronTaskRan          = "cron.task_ran"
+        ActBackupCreated        = "backup.created"
+        ActRetryDead            = "retry.dead"
+        ActUserCreated          = "user.created"
+        ActUserRoleUpdated      = "user.role_updated"
+        ActUserDeactivated      = "user.deactivated"
+        ActUserPasswordReset    = "user.password_reset"
 )
 
 // AuditService menulis audit_trail dengan metadata masked.
@@ -134,23 +134,23 @@ type AuditService struct{ Core }
 // tx boleh nil (menulis langsung) agar audit ikut transaksi bisnis
 // yang sama saat ada (kontrak 11.4).
 func (a *AuditService) Write(ctx context.Context, tx *sql.Tx, actorType string, actorID int64, action, entityType string, entityID int64, metadataMasked, ip string) error {
-	const q = `INSERT INTO audit_trail
-		(actor_type,actor_id,action,entity_type,entity_id,metadata_masked,ip_address,created_at)
-		VALUES(?,?,?,?,?,?,?,?)`
-	if tx != nil {
-		_, err := tx.ExecContext(ctx, q,
-			actorType, nullID(actorID), action, entityType, nullID(entityID), metadataMasked, ip, support.NowStr())
-		return err
-	}
-	_, err := a.DB.Write.ExecContext(ctx, q,
-		actorType, nullID(actorID), action, entityType, nullID(entityID), metadataMasked, ip, support.NowStr())
-	return err
+        const q = `INSERT INTO audit_trail
+                (actor_type,actor_id,action,entity_type,entity_id,metadata_masked,ip_address,created_at)
+                VALUES(?,?,?,?,?,?,?,?)`
+        if tx != nil {
+                _, err := tx.ExecContext(ctx, q,
+                        actorType, nullID(actorID), action, entityType, nullID(entityID), metadataMasked, ip, support.NowStr())
+                return err
+        }
+        _, err := a.DB.Write.ExecContext(ctx, q,
+                actorType, nullID(actorID), action, entityType, nullID(entityID), metadataMasked, ip, support.NowStr())
+        return err
 }
 
 // nullID mengubah 0 menjadi NULL agar REFERENCES tidak dipicu.
 func nullID(id int64) any {
-	if id == 0 {
-		return nil
-	}
-	return id
+        if id == 0 {
+                return nil
+        }
+        return id
 }

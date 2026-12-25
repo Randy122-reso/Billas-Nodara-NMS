@@ -81,6 +81,7 @@ Subcommand tahap 1: `serve`, `migrate`, `healthcheck`, `admin-create`,
   (VACUUM INTO, WAL-safe). Cron menghapus backup > 30 hari.
 - Restore: hentikan app, salin file backup menjadi `/data/billas.db`, hapus
   `-wal`/`-shm` lama, `./billas migrate`, nyalakan, cek `/ready`.
+- Restore membawa App ID lisensi dan semua data Modul 11 karena 1 database.
 
 ## Struktur
 

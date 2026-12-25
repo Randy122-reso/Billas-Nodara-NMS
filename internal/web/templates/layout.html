@@ -1,0 +1,21 @@
+{{/* Layout dasar SSR Billas Go v1.0 (Bab 15). */ -}}
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{.Title}} — {{.Brand}}</title>
+  <link rel="stylesheet" href="/css/style.css">
+  <link rel="icon" href="/img/logo.svg" type="image/svg+xml">
+</head>
+<body{{if .Data}}{{with .Data}}{{if .SessionToken}} data-session-token="{{.SessionToken}}"{{end}}{{end}}{{end}}>
+  {{template "partial_header" .}}
+  <main class="wrap">
+    {{template "partial_flash" .}}
+    {{if .ZeroTierLabel}}<div class="flash err">{{.ZeroTierLabel}}</div>{{end}}
+    {{template "content" .}}
+  </main>
+  {{template "partial_footer" .}}
+  <script src="/js/app.js"></script>
+</body>
+</html>

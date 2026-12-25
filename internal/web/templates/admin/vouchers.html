@@ -1,0 +1,37 @@
+{{/* admin/vouchers.html: tabel voucher, filter source, revoke (15.2). */ -}}
+{{define "content"}}
+<div class="card">
+  <h1>Voucher</h1>
+  <form method="get" action="/admin/vouchers" class="inline-form">
+    <select name="source">
+      <option value="">Semua sumber</option>
+      <option value="hotspot" {{selected .Data.Source "hotspot"}}>Hotspot</option>
+      <option value="captive" {{selected .Data.Source "captive"}}>Captive</option>
+    </select>
+    <button class="btn secondary small" type="submit">Filter</button>
+  </form>
+</div>
+<div class="card">
+  <div class="table-scroll"><table class="data">
+    <thead><tr><th>ID</th><th>Order</th><th>Username</th><th>Sumber</th><th>Profil</th><th>Tempo</th><th>Status</th><th>Aksi</th></tr></thead>
+    <tbody>
+    {{range .Data.Vouchers}}
+      <tr>
+        <td>{{.ID}}</td><td>{{.OrderID}}</td><td>{{.Username}}</td><td>{{.Source}}</td>
+        <td>{{.Profile}}</td><td>{{tanggal .ExpiresAt}}</td>
+        <td><span class="badge {{.Status}}">{{.Status}}</span></td>
+        <td>
+          {{if eq .Status "active"}}
+          <form method="post" action="/admin/vouchers/{{.ID}}/revoke" class="inline-form" data-confirm="Cabut voucher ini?">
+            {{csrfField $.CSRFToken}}
+            <button class="btn small danger" type="submit">Revoke</button>
+          </form>
+          {{end}}
+        </td>
+      </tr>
+    {{end}}
+    </tbody>
+  </table></div>
+  <p class="warn-box">Password voucher tidak pernah ditampilkan di daftar; password hanya tampil sekali di halaman voucher pelanggan.</p>
+</div>
+{{end}}

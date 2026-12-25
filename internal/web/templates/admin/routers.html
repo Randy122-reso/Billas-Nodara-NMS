@@ -1,0 +1,36 @@
+{{/* admin/routers.html: tabel + form router; password API tidak pernah
+ditampilkan kembali (15.2). */ -}}
+{{define "content"}}
+<div class="card">
+  <h1>Router</h1>
+  <form method="post" action="/admin/routers">
+    {{csrfField .CSRFToken}}
+    <input type="hidden" name="action" value="create">
+    <div class="grid" style="grid-template-columns:repeat(auto-fill,minmax(200px,1fr))">
+      <div class="field"><label>Nama *</label><input name="name" required></div>
+      <div class="field"><label>Host *</label><input name="host" required placeholder="172.18.0.1"></div>
+      <div class="field"><label>Port API</label><input name="api_port" type="number" value="8728"></div>
+      <div class="field"><label>Username API *</label><input name="api_username" required></div>
+      <div class="field"><label>Password API *</label><input name="api_password" type="password" required></div>
+      <div class="field"><label>TLS</label><select name="use_tls"><option value="0">Tidak</option><option value="1">Ya</option></select></div>
+      <div class="field"><label>Router default</label><select name="is_default"><option value="0">Tidak</option><option value="1">Ya</option></select></div>
+    </div>
+    <button class="btn" type="submit">Simpan router</button>
+  </form>
+</div>
+<div class="card">
+  <h2>Daftar router</h2>
+  <div class="table-scroll"><table class="data">
+    <thead><tr><th>ID</th><th>Nama</th><th>Host</th><th>Port</th><th>Username</th><th>TLS</th><th>Status</th><th>WAN</th></tr></thead>
+    <tbody>
+    {{range .Data.Routers}}
+      <tr><td>{{.ID}}</td><td>{{.Name}}</td><td>{{.Host}}</td><td>{{.APIPort}}</td>
+      <td>{{.Username}}</td><td>{{if .UseTLS}}Ya{{else}}Tidak{{end}}</td>
+      <td><span class="badge {{if .IsActive}}active{{else}}revoked{{end}}">{{if .IsActive}}Aktif{{else}}Nonaktif{{end}}</span></td>
+      <td>{{.WANIf}}</td></tr>
+    {{end}}
+    </tbody>
+  </table></div>
+  <p class="warn-box">Password API tersimpan terenkripsi dan tidak pernah tampil kembali. Kosongkan kolom password saat update untuk mempertahankan yang lama.</p>
+</div>
+{{end}}

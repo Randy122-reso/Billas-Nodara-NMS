@@ -1,0 +1,26 @@
+{{/* customer/account.html: akun persisten, saldo, riwayat alokasi (15.2). */ -}}
+{{define "content"}}
+<div class="card">
+  <h1>Akun &amp; Saldo</h1>
+  <div class="stat-grid">
+    <div class="stat"><div class="label">Saldo</div><div class="angka">{{rupiah .Data.Customer.BalanceIDR}}</div></div>
+    <div class="stat"><div class="label">Berlaku sampai</div><div class="angka" style="font-size:1.1rem">{{if .Data.Customer.PaidUntil.Valid}}{{tanggal .Data.Customer.PaidUntil.String}}{{else}}-{{end}}</div></div>
+  </div>
+  <p>Saldo dipakai otomatis untuk invoice tertua sampai saldo cukup, lalu untuk periode prepaid.</p>
+</div>
+<div class="card">
+  <h2>Riwayat alokasi</h2>
+  {{if .Data.History}}
+    <div class="table-scroll"><table class="data">
+      <thead><tr><th>Waktu</th><th>Aksi</th><th>Detail</th></tr></thead>
+      <tbody>
+      {{range .Data.History}}
+        <tr><td>{{tanggalWaktu .At}}</td><td>{{.Action}}</td><td>{{.Metadata}}</td></tr>
+      {{end}}
+      </tbody>
+    </table></div>
+  {{else}}
+    <p>Belum ada riwayat alokasi saldo.</p>
+  {{end}}
+</div>
+{{end}}

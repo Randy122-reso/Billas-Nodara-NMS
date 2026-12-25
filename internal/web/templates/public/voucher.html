@@ -1,0 +1,24 @@
+{{/* public/voucher.html: username, password, countdown, poster order (15.2). */ -}}
+{{define "content"}}
+<div class="card">
+  <h1>Voucher Hotspot</h1>
+  <p>Status order: <span class="badge {{.Data.Order.Status}}">{{.Data.Order.Status}}</span></p>
+  <p>Order berlaku sampai <span class="countdown" data-expires-at="{{.Data.Order.ExpiresAt}}"></span></p>
+  {{if .Data.Voucher}}
+    <div class="field"><label>Username</label>
+      <input readonly value="{{.Data.Voucher.Username}}" id="voucher-username">
+    </div>
+    <div class="field"><label>Password</label>
+      <input readonly value="{{.Data.Voucher.Password}}" id="voucher-password">
+    </div>
+    <button class="btn secondary" data-copy-target="#voucher-password">Salin password</button>
+    <p class="warn-box">Simpan password ini sekarang. Login ke hotspot dengan username dan password di atas.</p>
+    <p>Tempo voucher: {{tanggal .Data.Voucher.ExpiresAt}}</p>
+  {{else if eq .Data.Order.Status "pending"}}
+    <p>Pembayaran belum terkonfirmasi. Halaman ini otomatis memperbarui setelah pembayaran masuk.</p>
+    <div>Status: <span id="poll-status" data-order-id="{{.Data.Order.PublicToken}}" data-kind="pay"></span></div>
+  {{else}}
+    <p>Order belum lunas atau sudah kedaluwarsa.</p>
+  {{end}}
+</div>
+{{end}}

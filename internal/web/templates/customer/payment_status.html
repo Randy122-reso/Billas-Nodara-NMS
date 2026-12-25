@@ -1,0 +1,22 @@
+{{/* customer/payment_status.html: status + poster QR tetap + tombol sudah bayar (15.2). */ -}}
+{{define "content"}}
+<div class="card">
+  <h1>Status Pembayaran {{.Data.Invoice.InvoiceNumber}}</h1>
+  <p>Status: <span class="badge {{.Data.Invoice.Status}}">{{if eq .Data.Invoice.Status "unpaid"}}Belum bayar{{else if eq .Data.Invoice.Status "paid"}}Lunas{{else}}{{.Data.Invoice.Status}}{{end}}</span></p>
+  {{if .Data.Poster}}
+    {{template "partial_qris_poster" .Data.Poster}}
+  {{else}}
+    <p>QR belum tersedia. Hubungi admin.</p>
+  {{end}}
+  {{if eq .Data.Invoice.Status "unpaid"}}
+    <form method="post" action="/portal/invoice/{{.Data.Invoice.ID}}/claim-paid"
+          data-confirm="Kirim klaim sudah bayar? Admin akan memverifikasi dari riwayat merchant.">
+      {{csrfField $.CSRFToken}}
+      <button class="btn" type="submit">Saya sudah bayar</button>
+    </form>
+    <p class="warn-box">Nominal QR terkunci {{rupiah .Data.Invoice.PayableAmount}}. Bayar persis; nominal yang tidak cocok tidak bisa dikonfirmasi.</p>
+  {{else}}
+    <p><a class="btn secondary" href="/portal/check">Lihat tagihan</a></p>
+  {{end}}
+</div>
+{{end}}

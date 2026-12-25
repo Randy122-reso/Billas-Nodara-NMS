@@ -1,0 +1,8 @@
+{{/* Halaman error publik dengan pesan aman. */ -}}
+{{define "content"}}
+<div class="card">
+  <h1>{{.Data.Status}}</h1>
+  <p>{{.Data.Message}}</p>
+  <p><a class="btn secondary" href="/">Kembali ke beranda</a></p>
+</div>
+{{end}}

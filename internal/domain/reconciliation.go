@@ -30,8 +30,8 @@ type FixedCode struct {
 func (s *ReconciliationService) GetActiveFixedCode(ctx context.Context, customerID int64) (*FixedCode, error) {
 	var f FixedCode
 	err := s.DB.Read.QueryRowContext(ctx, `SELECT id, customer_id, fixed_code, base_amount,
-		payable_amount, status, quarantine_until
-		FROM customer_qris_codes WHERE customer_id=? AND status='active'`, customerID).
+                payable_amount, status, quarantine_until
+                FROM customer_qris_codes WHERE customer_id=? AND status='active'`, customerID).
 		Scan(&f.ID, &f.CustomerID, &f.FixedCode, &f.BaseAmount, &f.PayableAmount, &f.Status, &f.QuarantineTo)
 	if errors.Is(err, sql.ErrNoRows) {
 		return nil, ErrNotFound
@@ -44,13 +44,13 @@ func (s *ReconciliationService) GetActiveFixedCode(ctx context.Context, customer
 
 // AssignPlan adalah hasil rencana assign (untuk dry-run CLI dan preview admin).
 type AssignPlan struct {
-	CustomerID   int64
-	FixedCodeID  int64
-	FixedCode    int64
-	BaseAmount   int64
-	Payable      int64
-	Tabrakan     bool
-	TabrakanDgn  string // deskripsi payable yang tabrakan
+	CustomerID  int64
+	FixedCodeID int64
+	FixedCode   int64
+	BaseAmount  int64
+	Payable     int64
+	Tabrakan    bool
+	TabrakanDgn string // deskripsi payable yang tabrakan
 }
 
 // payableCollision mengembalikan deskripsi tabrakan payable, atau "" bila aman.
@@ -77,22 +77,22 @@ func (s *ReconciliationService) payableCollision(ctx context.Context, tx *sql.Tx
 
 	// Payable aktif pelanggan lain.
 	if who := q(`SELECT 'pelanggan aktif ' || c.customer_code FROM customer_qris_codes q
-		JOIN customers c ON c.id=q.customer_id
-		WHERE q.payable_amount=? AND q.status='active' AND q.customer_id<>? LIMIT 1`,
+                JOIN customers c ON c.id=q.customer_id
+                WHERE q.payable_amount=? AND q.status='active' AND q.customer_id<>? LIMIT 1`,
 		payable, excludeCustomerID); who != "" {
 		return who
 	}
 	// Payable karantina yang belum lewat.
 	if who := q(`SELECT 'karantina ' || c.customer_code || ' sampai ' || q.quarantine_until
-		FROM customer_qris_codes q JOIN customers c ON c.id=q.customer_id
-		WHERE q.payable_amount=? AND q.status='quarantine'
-		  AND q.quarantine_until IS NOT NULL AND q.quarantine_until > ?
-		LIMIT 1`, payable, support.NowStr()); who != "" {
+                FROM customer_qris_codes q JOIN customers c ON c.id=q.customer_id
+                WHERE q.payable_amount=? AND q.status='quarantine'
+                  AND q.quarantine_until IS NOT NULL AND q.quarantine_until > ?
+                LIMIT 1`, payable, support.NowStr()); who != "" {
 		return who
 	}
 	// Payable order pending aktif.
 	if who := q(`SELECT 'order pending ' || o.public_token FROM orders o
-		WHERE o.payable_amount=? AND o.status='pending' AND o.expires_at > ? LIMIT 1`,
+                WHERE o.payable_amount=? AND o.status='pending' AND o.expires_at > ? LIMIT 1`,
 		payable, support.NowStr()); who != "" {
 		return who
 	}
@@ -193,7 +193,7 @@ func (s *ReconciliationService) AssignFixedCode(ctx context.Context, customerID 
 		// 1 transaksi. Invoice unpaid mempertahankan payable lama (tidak disentuh).
 		quarantineUntil := support.TimeDay(support.HariIni().AddDate(0, 0, s.Env.QrisQuarantineDays)).Format()
 		if _, err := tx.ExecContext(ctx, `UPDATE customer_qris_codes
-			SET status='quarantine', quarantine_until=?, updated_at=? WHERE id=?`,
+                        SET status='quarantine', quarantine_until=?, updated_at=? WHERE id=?`,
 			quarantineUntil, now, old.ID); err != nil {
 			return nil, err
 		}
@@ -203,8 +203,8 @@ func (s *ReconciliationService) AssignFixedCode(ctx context.Context, customerID 
 		}
 	}
 	res, err := tx.ExecContext(ctx, `INSERT INTO customer_qris_codes
-		(customer_id,fixed_code,base_amount,payable_amount,status,assigned_at,created_at,updated_at)
-		VALUES(?,?,?,?,'active',?,?,?)`, customerID, code, base, payable, now, now, now)
+                (customer_id,fixed_code,base_amount,payable_amount,status,assigned_at,created_at,updated_at)
+                VALUES(?,?,?,?,'active',?,?,?)`, customerID, code, base, payable, now, now, now)
 	if err != nil {
 		if isUniqueViolation(err) {
 			return nil, &ErrDitolak{Alasan: fmt.Sprintf("payable %d sudah dipakai pelanggan aktif lain", payable)}
@@ -233,9 +233,9 @@ func (s *ReconciliationService) AssignFixedCode(ctx context.Context, customerID 
 // dan tabrakan payable baru wajib ditolak sebelum harga disimpan.
 func (s *ReconciliationService) updateQrisPayableForPackage(ctx context.Context, tx *sql.Tx, packageID int64, newPrice int64) error {
 	rows, err := tx.QueryContext(ctx, `SELECT q.id, q.customer_id, q.fixed_code, q.payable_amount
-		FROM customer_qris_codes q
-		JOIN customers c ON c.id=q.customer_id
-		WHERE c.package_id=? AND q.status='active'`, packageID)
+                FROM customer_qris_codes q
+                JOIN customers c ON c.id=q.customer_id
+                WHERE c.package_id=? AND q.status='active'`, packageID)
 	if err != nil {
 		return err
 	}
@@ -267,7 +267,7 @@ func (s *ReconciliationService) updateQrisPayableForPackage(ctx context.Context,
 				newPayable, r.code, who)}
 		}
 		if _, err := tx.ExecContext(ctx, `UPDATE customer_qris_codes
-			SET base_amount=?, payable_amount=?, updated_at=? WHERE id=?`,
+                        SET base_amount=?, payable_amount=?, updated_at=? WHERE id=?`,
 			newPrice, newPayable, now, r.id); err != nil {
 			return err
 		}
@@ -296,7 +296,7 @@ func (s *ReconciliationService) Claim(ctx context.Context, customerID, invoiceID
 	// 1 claim aktif per invoice.
 	var exists int
 	if err := s.DB.Read.QueryRowContext(ctx, `SELECT 1 FROM manual_qris_payments
-		WHERE invoice_id=? AND claim_type='claim' AND status='pending'`, invoiceID).Scan(&exists); err == nil {
+                WHERE invoice_id=? AND claim_type='claim' AND status='pending'`, invoiceID).Scan(&exists); err == nil {
 		return nil, &ErrDitolak{Alasan: "claim untuk invoice ini sudah menunggu verifikasi"}
 	}
 	now := support.NowStr()
@@ -306,8 +306,8 @@ func (s *ReconciliationService) Claim(ctx context.Context, customerID, invoiceID
 	}
 	defer func() { _ = tx.Rollback() }()
 	res, err := tx.ExecContext(ctx, `INSERT INTO manual_qris_payments
-		(customer_id,invoice_id,claim_type,claimed_amount,payable_amount_snapshot,status,claimed_at,created_at,updated_at)
-		VALUES(?,?, 'claim', ?, ?, 'pending', ?, ?, ?)`,
+                (customer_id,invoice_id,claim_type,claimed_amount,payable_amount_snapshot,status,claimed_at,created_at,updated_at)
+                VALUES(?,?, 'claim', ?, ?, 'pending', ?, ?, ?)`,
 		customerID, invoiceID, inv.PayableAmount, inv.PayableAmount, now, now, now)
 	if err != nil {
 		return nil, err
@@ -346,13 +346,13 @@ func (s *ReconciliationService) ListClaims(ctx context.Context, status string, l
 		status = "pending"
 	}
 	rows, err := s.DB.Read.QueryContext(ctx, `SELECT m.id, m.customer_id, m.invoice_id,
-		COALESCE(i.invoice_number,''), COALESCE(c.full_name,''),
-		m.claim_type, m.claimed_amount, m.verified_amount, m.payable_amount_snapshot,
-		m.status, m.claimed_at, m.note, m.bank_ref_note
-		FROM manual_qris_payments m
-		LEFT JOIN invoices i ON i.id=m.invoice_id
-		LEFT JOIN customers c ON c.id=m.customer_id
-		WHERE m.status=? ORDER BY m.claimed_at, m.id LIMIT ?`, status, limit)
+                COALESCE(i.invoice_number,''), COALESCE(c.full_name,''),
+                m.claim_type, m.claimed_amount, m.verified_amount, m.payable_amount_snapshot,
+                m.status, m.claimed_at, m.note, m.bank_ref_note
+                FROM manual_qris_payments m
+                LEFT JOIN invoices i ON i.id=m.invoice_id
+                LEFT JOIN customers c ON c.id=m.customer_id
+                WHERE m.status=? ORDER BY m.claimed_at, m.id LIMIT ?`, status, limit)
 	if err != nil {
 		return nil, err
 	}
@@ -363,13 +363,13 @@ func (s *ReconciliationService) ListClaims(ctx context.Context, status string, l
 // ListUnmatched pembayaran tanpa claim yang dicatat admin.
 func (s *ReconciliationService) ListUnmatched(ctx context.Context, limit int) ([]ManualQRISPayment, error) {
 	rows, err := s.DB.Read.QueryContext(ctx, `SELECT m.id, m.customer_id, m.invoice_id,
-		COALESCE(i.invoice_number,''), COALESCE(c.full_name,''),
-		m.claim_type, m.claimed_amount, m.verified_amount, m.payable_amount_snapshot,
-		m.status, m.claimed_at, m.note, m.bank_ref_note
-		FROM manual_qris_payments m
-		LEFT JOIN invoices i ON i.id=m.invoice_id
-		LEFT JOIN customers c ON c.id=m.customer_id
-		WHERE m.status='unmatched' ORDER BY m.claimed_at DESC, m.id DESC LIMIT ?`, limit)
+                COALESCE(i.invoice_number,''), COALESCE(c.full_name,''),
+                m.claim_type, m.claimed_amount, m.verified_amount, m.payable_amount_snapshot,
+                m.status, m.claimed_at, m.note, m.bank_ref_note
+                FROM manual_qris_payments m
+                LEFT JOIN invoices i ON i.id=m.invoice_id
+                LEFT JOIN customers c ON c.id=m.customer_id
+                WHERE m.status='unmatched' ORDER BY m.claimed_at DESC, m.id DESC LIMIT ?`, limit)
 	if err != nil {
 		return nil, err
 	}
@@ -394,13 +394,13 @@ func scanManualQRIS(rows *sql.Rows) ([]ManualQRISPayment, error) {
 func (s *ReconciliationService) getManualPayment(ctx context.Context, id int64) (*ManualQRISPayment, error) {
 	var m ManualQRISPayment
 	err := s.DB.Read.QueryRowContext(ctx, `SELECT m.id, m.customer_id, m.invoice_id,
-		COALESCE(i.invoice_number,''), COALESCE(c.full_name,''),
-		m.claim_type, m.claimed_amount, m.verified_amount, m.payable_amount_snapshot,
-		m.status, m.claimed_at, m.note, m.bank_ref_note
-		FROM manual_qris_payments m
-		LEFT JOIN invoices i ON i.id=m.invoice_id
-		LEFT JOIN customers c ON c.id=m.customer_id
-		WHERE m.id=?`, id).
+                COALESCE(i.invoice_number,''), COALESCE(c.full_name,''),
+                m.claim_type, m.claimed_amount, m.verified_amount, m.payable_amount_snapshot,
+                m.status, m.claimed_at, m.note, m.bank_ref_note
+                FROM manual_qris_payments m
+                LEFT JOIN invoices i ON i.id=m.invoice_id
+                LEFT JOIN customers c ON c.id=m.customer_id
+                WHERE m.id=?`, id).
 		Scan(&m.ID, &m.CustomerID, &m.InvoiceID, &m.InvoiceNumber, &m.CustomerName,
 			&m.ClaimType, &m.ClaimedAmount, &m.VerifiedAm, &m.PayableSnap, &m.Status,
 			&m.ClaimedAt, &m.Note, &m.BankRef)
@@ -465,8 +465,8 @@ func (s *ReconciliationService) ConfirmClaim(ctx context.Context, claimID int64,
 	}
 
 	if _, err := tx.ExecContext(ctx, `UPDATE manual_qris_payments
-		SET status='confirmed', verified_amount=?, verified_at=?, verified_by=?, bank_ref_note=?, updated_at=?
-		WHERE id=? AND status='pending'`,
+                SET status='confirmed', verified_amount=?, verified_at=?, verified_by=?, bank_ref_note=?, updated_at=?
+                WHERE id=? AND status='pending'`,
 		verifiedAmount, now, nullID(adminID), bankRef, now, claimID); err != nil {
 		return nil, err
 	}
@@ -485,7 +485,7 @@ func (s *ReconciliationService) ConfirmClaim(ctx context.Context, claimID int64,
 func (s *ReconciliationService) createPrepaidInvoiceForDoublePay(ctx context.Context, tx *sql.Tx, customerID int64, amount int64, bankRef string, adminID int64, ip string) error {
 	var cust Customer
 	err := tx.QueryRowContext(ctx, `SELECT id, package_id, paid_until, service_guaranteed_until, status
-		FROM customers WHERE id=?`, customerID).
+                FROM customers WHERE id=?`, customerID).
 		Scan(&cust.ID, &cust.PackageID, &cust.PaidUntil, &cust.GuaranteedTo, &cust.Status)
 	if err != nil {
 		return err
@@ -522,10 +522,10 @@ func (s *ReconciliationService) createPrepaidInvoiceForDoublePay(ctx context.Con
 		return err
 	}
 	res, err := tx.ExecContext(ctx, `INSERT INTO invoices
-		(invoice_number,customer_id,package_id,base_amount,unique_code,payable_amount,
-		 period_start,period_end,due_date,status,source,paid_at,paid_amount,payment_method,payment_ref,
-		 created_at,updated_at)
-		VALUES(?,?,?,?,?,?,?,?,?, 'paid','double_pay',?,?,?,?,?,?)`,
+                (invoice_number,customer_id,package_id,base_amount,unique_code,payable_amount,
+                 period_start,period_end,due_date,status,source,paid_at,paid_amount,payment_method,payment_ref,
+                 created_at,updated_at)
+                VALUES(?,?,?,?,?,?,?,?,?, 'paid','double_pay',?,?,?,?,?,?)`,
 		number, customerID, cust.PackageID.Int64, pkg.PriceIDR, uniqueCode, payable,
 		start.Format(), support.TimeDay(end).Format(), start.Format(),
 		support.NowStr(), support.NowStr(), amount, "qris_static", "manual:"+bankRef,
@@ -551,8 +551,8 @@ func (s *ReconciliationService) createPrepaidInvoiceForDoublePay(ctx context.Con
 func (s *ReconciliationService) GetActiveFixedCodeTx(ctx context.Context, tx *sql.Tx, customerID int64) (*FixedCode, error) {
 	var f FixedCode
 	err := tx.QueryRowContext(ctx, `SELECT id, customer_id, fixed_code, base_amount,
-		payable_amount, status, quarantine_until
-		FROM customer_qris_codes WHERE customer_id=? AND status='active'`, customerID).
+                payable_amount, status, quarantine_until
+                FROM customer_qris_codes WHERE customer_id=? AND status='active'`, customerID).
 		Scan(&f.ID, &f.CustomerID, &f.FixedCode, &f.BaseAmount, &f.PayableAmount, &f.Status, &f.QuarantineTo)
 	if errors.Is(err, sql.ErrNoRows) {
 		return nil, ErrNotFound
@@ -564,8 +564,8 @@ func (s *ReconciliationService) GetActiveFixedCodeTx(ctx context.Context, tx *sq
 func (s *ReconciliationService) RejectClaim(ctx context.Context, claimID int64, reason string, adminID int64, ip string) (*ManualQRISPayment, error) {
 	now := support.NowStr()
 	res, err := s.DB.Write.ExecContext(ctx, `UPDATE manual_qris_payments
-		SET status='rejected', verified_at=?, verified_by=?, note=?, updated_at=?
-		WHERE id=? AND status='pending'`,
+                SET status='rejected', verified_at=?, verified_by=?, note=?, updated_at=?
+                WHERE id=? AND status='pending'`,
 		now, adminID, reason, now, claimID)
 	if err != nil {
 		return nil, err
@@ -596,8 +596,8 @@ func (s *ReconciliationService) RecordUnmatched(ctx context.Context, amount int6
 		custAny = *customerID
 	}
 	res, err := tx.ExecContext(ctx, `INSERT INTO manual_qris_payments
-		(customer_id,claim_type,claimed_amount,status,claimed_at,bank_ref_note,note,created_at,updated_at)
-		VALUES(?, 'unmatched', ?, 'unmatched', ?, ?, ?, ?, ?)`,
+                (customer_id,claim_type,claimed_amount,status,claimed_at,bank_ref_note,note,created_at,updated_at)
+                VALUES(?, 'unmatched', ?, 'unmatched', ?, ?, ?, ?, ?)`,
 		custAny, amount, now, bankRef, note, now, now)
 	if err != nil {
 		return nil, err
@@ -644,7 +644,7 @@ func (s *ReconciliationService) MatchUnmatched(ctx context.Context, unmatchedID,
 		return nil, err
 	}
 	if _, err := tx.ExecContext(ctx, `UPDATE manual_qris_payments
-		SET status='matched', invoice_id=?, verified_at=?, verified_by=?, updated_at=? WHERE id=?`,
+                SET status='matched', invoice_id=?, verified_at=?, verified_by=?, updated_at=? WHERE id=?`,
 		invoiceID, now, adminID, now, unmatchedID); err != nil {
 		return nil, err
 	}
@@ -661,8 +661,8 @@ func (s *ReconciliationService) MatchUnmatched(ctx context.Context, unmatchedID,
 // ReleaseQuarantineExpired cron logs: karantina lewat menjadi released.
 func (s *ReconciliationService) ReleaseQuarantineExpired(ctx context.Context) (int64, error) {
 	res, err := s.DB.Write.ExecContext(ctx, `UPDATE customer_qris_codes
-		SET status='released', released_at=?, updated_at=?
-		WHERE status='quarantine' AND quarantine_until IS NOT NULL AND quarantine_until <= ?`,
+                SET status='released', released_at=?, updated_at=?
+                WHERE status='quarantine' AND quarantine_until IS NOT NULL AND quarantine_until <= ?`,
 		support.NowStr(), support.NowStr(), support.NowStr())
 	if err != nil {
 		return 0, err

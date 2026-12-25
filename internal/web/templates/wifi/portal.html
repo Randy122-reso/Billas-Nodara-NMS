@@ -1,0 +1,21 @@
+{{/* wifi/portal.html: brand RTRWNET, paket captive, syarat jika ada (15.2). */ -}}
+{{define "content"}}
+<div class="card">
+  <h1>WiFi {{.Data.SSID}}</h1>
+  <p>Sambung internet lewat pembayaran sekali bayar. Password unik ditampilkan sekali setelah pembayaran.</p>
+  {{if .Data.TermsURL}}<p><a href="{{.Data.TermsURL}}">Syarat dan ketentuan</a></p>{{end}}
+</div>
+<div class="grid paket">
+  {{range .Data.Packages}}
+  <div class="card paket-kartu">
+    <h3>{{.Name}}</h3>
+    <div class="harga">{{rupiah .PriceIDR}}</div>
+    <div>{{.DurationDays.Int64}} hari</div>
+    <form method="post" action="/wifi/order/{{.ID}}" class="wifi-order">
+      <input type="hidden" name="session_token" value="{{$.Data.SessionToken}}">
+      <button class="btn" type="submit">Beli</button>
+    </form>
+  </div>
+  {{end}}
+</div>
+{{end}}

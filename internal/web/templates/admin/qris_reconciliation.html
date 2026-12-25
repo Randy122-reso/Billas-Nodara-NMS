@@ -1,0 +1,74 @@
+{{/* admin/qris_reconciliation.html: antrean claim, unmatched, form catat
+unmatched (15.2). SOP: urut waktu claim tertua, cocokkan dari riwayat
+BRImerchant, nominal salah wajib ditolak (14.9). */ -}}
+{{define "content"}}
+<div class="card">
+  <h1>Rekonsiliasi QRIS (Modul 8)</h1>
+  <p>Urut waktu claim tertua. Cocokkan nominal persis dengan riwayat BRImerchant. Jangan pernah konfirmasi dari screenshot pelanggan saja.</p>
+</div>
+<div class="card">
+  <h2>Antrean claim</h2>
+  {{if .Data.Claims}}
+  <div class="table-scroll"><table class="data">
+    <thead><tr><th>ID</th><th>Pelanggan</th><th>Invoice</th><th>Nominal claim</th><th>Waktu claim</th><th>Verifikasi</th><th>Aksi</th></tr></thead>
+    <tbody>
+    {{range .Data.Claims}}
+      <tr>
+        <td>#{{.ID}}</td><td>{{.CustomerName}}</td><td>{{.InvoiceNumber}}</td>
+        <td><strong>{{rupiah .ClaimedAmount}}</strong></td><td>{{tanggalWaktu .ClaimedAt}}</td>
+        <td>
+          <form method="post" action="/admin/qris-reconciliation/{{.ID}}/confirm" class="inline-form" data-confirm="Konfirmasi claim ini dari riwayat BRImerchant? Tempo pelanggan akan maju 1 kali.">
+            {{csrfField $.CSRFToken}}
+            <input name="verified_amount" type="number" value="{{.ClaimedAmount}}" style="width:110px">
+            <input name="bank_ref_note" placeholder="ref bank" style="width:120px">
+            <button class="btn small" type="submit">Konfirmasi</button>
+          </form>
+          <form method="post" action="/admin/qris-reconciliation/{{.ID}}/reject" class="inline-form" data-confirm="Tolak claim ini?">
+            {{csrfField $.CSRFToken}}
+            <input name="reason" placeholder="alasan" style="width:120px">
+            <button class="btn small danger" type="submit">Tolak</button>
+          </form>
+        </td>
+      </tr>
+    {{end}}
+    </tbody>
+  </table></div>
+  {{else}}<p>Antrean kosong.</p>{{end}}
+</div>
+<div class="card">
+  <h2>Catat pembayaran tanpa claim</h2>
+  <form method="post" action="/admin/qris-reconciliation/unmatched">
+    {{csrfField .CSRFToken}}
+    <div class="grid" style="grid-template-columns:repeat(auto-fill,minmax(180px,1fr))">
+      <div class="field"><label>Nominal *</label><input name="amount" type="number" min="1" required></div>
+      <div class="field"><label>Referensi bank</label><input name="bank_ref_note"></div>
+      <div class="field"><label>Catatan</label><input name="note"></div>
+    </div>
+    <button class="btn" type="submit">Catat unmatched</button>
+  </form>
+  {{if .Data.Unmatched}}
+  <h3>Daftar unmatched</h3>
+  <div class="table-scroll"><table class="data">
+    <thead><tr><th>ID</th><th>Nominal</th><th>Ref bank</th><th>Catatan</th><th>Waktu</th></tr></thead>
+    <tbody>
+    {{range .Data.Unmatched}}
+      <tr><td>#{{.ID}}</td><td>{{rupiah .ClaimedAmount}}</td><td>{{.BankRef}}</td><td>{{.Note}}</td><td>{{tanggalWaktu .ClaimedAt}}</td></tr>
+    {{end}}
+    </tbody>
+  </table></div>
+  {{end}}
+</div>
+<div class="card">
+  <h2>Riwayat terkonfirmasi</h2>
+  {{if .Data.Confirmed}}
+  <div class="table-scroll"><table class="data">
+    <thead><tr><th>ID</th><th>Pelanggan</th><th>Invoice</th><th>Nominal</th><th>Ref bank</th><th>Waktu verifikasi</th></tr></thead>
+    <tbody>
+    {{range .Data.Confirmed}}
+      <tr><td>#{{.ID}}</td><td>{{.CustomerName}}</td><td>{{.InvoiceNumber}}</td><td>{{rupiah .ClaimedAmount}}</td><td>{{.BankRef}}</td><td>{{tanggalWaktu .ClaimedAt}}</td></tr>
+    {{end}}
+    </tbody>
+  </table></div>
+  {{else}}<p>Belum ada.</p>{{end}}
+</div>
+{{end}}

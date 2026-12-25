@@ -1,0 +1,6 @@
+{{define "partial_flash"}}
+{{/* Flash message sukses dan error (kontrak 15.1). */ -}}
+{{if .FlashOK}}<div class="flash ok">{{.FlashOK}}</div>{{end}}
+{{if .FlashErr}}<div class="flash err">{{.FlashErr}}</div>{{end}}
+
+{{end}}

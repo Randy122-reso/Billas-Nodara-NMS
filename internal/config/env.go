@@ -57,40 +57,40 @@ type Env struct {
 	PaymentDefaultGateway string
 	PaymentFallbackChain  []string
 
-	TripayMode         string
-	TripayAPIKey       string
-	TripayPrivateKey   string
+	TripayMode        string
+	TripayAPIKey      string
+	TripayPrivateKey  string
 	TripayMerchantCode string
 
-	MidtransMode            string
-	MidtransServerKey       string
+	MidtransMode          string
+	MidtransServerKey     string
 	MidtransSignatureSecret string
 
-	XenditMode         string
-	XenditSecretKey    string
+	XenditMode        string
+	XenditSecretKey   string
 	XenditWebhookToken string
 
-	DuitkuMode         string
+	DuitkuMode        string
 	DuitkuMerchantCode string
-	DuitkuAPIKey       string
+	DuitkuAPIKey      string
 
-	QrisStaticEnabled        bool
-	QrisStaticPayload        string
-	QrisStaticUniqueCode     bool
-	QrisDynamicPoster        bool
-	PosterBrand              string
-	PosterShowNMID           bool
-	PosterShowBase           bool
-	PosterShowUnique         bool
-	PosterLogo               string
+	QrisStaticEnabled     bool
+	QrisStaticPayload     string
+	QrisStaticUniqueCode  bool
+	QrisDynamicPoster     bool
+	PosterBrand           string
+	PosterShowNMID        bool
+	PosterShowBase        bool
+	PosterShowUnique      bool
+	PosterLogo            string
 	PosterRequirePayloadProd bool
-	QrisFixedCodeEnabled     bool
-	QrisFixedCodeMin         int
-	QrisFixedCodeMax         int
-	QrisQuarantineDays       int
-	QrisClaimEnabled         bool
-	QrisListenerEnabled      bool
-	QrisNotificationHMAC     string
+	QrisFixedCodeEnabled  bool
+	QrisFixedCodeMin      int
+	QrisFixedCodeMax      int
+	QrisQuarantineDays    int
+	QrisClaimEnabled      bool
+	QrisListenerEnabled   bool
+	QrisNotificationHMAC  string
 
 	// Flag modul tahap berikutnya; hanya dibaca untuk /ready dan menu.
 	FeatureWebhookSimulator bool

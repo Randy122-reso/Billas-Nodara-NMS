@@ -1,0 +1,21 @@
+{{/* wifi/voucher.html: password sekali tampil, peringatan simpan (15.2).
+Refresh tidak menampilkan lagi dan menampilkan pesan sudah ditampilkan
+beserta kontak admin (kontrak 15.1). */ -}}
+{{define "content"}}
+<div class="card">
+  <h1>Password WiFi</h1>
+  {{if .Data.AlreadyShown}}
+    <div class="warn-box">Password sudah pernah ditampilkan dan tidak ditampilkan lagi. Hubungi admin jika Anda kehilangan password.</div>
+  {{else if .Data.Voucher}}
+    <div class="field"><label>Username hotspot</label>
+      <input readonly id="wifi-username" value="{{.Data.Voucher.Username}}"></div>
+    <div class="field"><label>Password (sekali tampil)</label>
+      <input readonly id="wifi-password" value="{{.Data.Voucher.Password}}"></div>
+    <button class="btn secondary" data-copy-target="#wifi-password">Salin password</button>
+    <div class="warn-box"><strong>Simpan password ini sekarang.</strong> Halaman ini tidak akan menampilkan password lagi setelah ditutup. Login ke hotspot {{.WifiBrand}} dengan username dan password di atas.</div>
+    <p>Tempo: {{tanggal .Data.Voucher.ExpiresAt}}</p>
+  {{else}}
+    <p>Voucher belum tersedia. Pembayaran belum terkonfirmasi.</p>
+  {{end}}
+</div>
+{{end}}

@@ -1,0 +1,180 @@
+package httpapi
+
+import (
+	"log"
+	"net/http"
+	"os"
+	"strings"
+	"time"
+
+	"github.com/Randy122-reso/Billas-Nodara-NMS/internal/config"
+	"github.com/Randy122-reso/Billas-Nodara-NMS/internal/domain"
+	"github.com/Randy122-reso/Billas-Nodara-NMS/internal/session"
+	"github.com/Randy122-reso/Billas-Nodara-NMS/internal/store"
+	"github.com/Randy122-reso/Billas-Nodara-NMS/internal/web"
+)
+
+// Handler menyimpan semua dependensi lapisan HTTP.
+type Handler struct {
+	DB       *store.DB
+	Env      *config.Env
+	Dom      *domain.Service
+	Sessions *session.Store
+	Render   *web.Renderer
+	WorkerOn bool
+	logger   *log.Logger
+}
+
+// NewHandler menyusun Handler.
+func NewHandler(db *store.DB, env *config.Env, dom *domain.Service, sess *session.Store, render *web.Renderer, workerOn bool) *Handler {
+	return &Handler{
+		DB: db, Env: env, Dom: dom, Sessions: sess, Render: render,
+		WorkerOn: workerOn,
+		logger:   log.New(os.Stdout, "[billas] ", log.LstdFlags|log.LUTC),
+	}
+}
+
+// logError mencatat error dengan request ID; detail hanya ke log (Bab 16).
+func (h *Handler) logError(r *http.Request, msg string) {
+	h.logger.Printf("request_id=%s ip=%s path=%s: %s", RequestID(r), ClientIPOf(r), r.URL.Path, msg)
+}
+
+// withSessionTTL mengembalikan TTL session sesuai ingress (kontrak Bab 16:
+// publik 24 jam, ZeroTier maksimum 8 jam).
+func (h *Handler) sessionTTL(ing Ingress) time.Duration {
+	if ing == IngressZeroTier {
+		return 8 * time.Hour
+	}
+	return 24 * time.Hour
+}
+
+// Routes menyusun mux lengkap tahap 1 (route billing dan portal Bab 13).
+// Route Modul 9 dan Modul 11 mendaftar pada tahap berikutnya sesuai urutan
+// bangun Bab 19 (inti uang dulu, BurstCalc dan Nodara kemudian).
+func (h *Handler) Routes() http.Handler {
+	mux := http.NewServeMux()
+
+	// Static asset dari embed: hanya folder static yang terekspos
+	// (akses langsung ke template/config/database wajib 404 — Bab 13).
+	static := web.FileServerFS(web.StaticFS) // sub "static" dari embed
+	mux.Handle("GET /css/", static)
+	mux.Handle("GET /js/", static)
+	mux.Handle("GET /assets/", static)
+	mux.Handle("GET /img/", static)
+
+	// Publik.
+	mux.HandleFunc("GET /health", h.handleHealth)
+	mux.HandleFunc("GET /ready", h.handleReady)
+	mux.HandleFunc("GET /{$}", h.handlePortal)
+	mux.HandleFunc("GET /voucher/{orderId}", h.handleVoucherPage)
+	mux.HandleFunc("POST /api/pay/create", h.handlePayCreate)
+	mux.HandleFunc("GET /api/pay/status/{orderId}", h.handlePayStatus)
+	mux.HandleFunc("POST /api/webhook/{provider}", h.handleWebhook)
+
+	// Captive portal RTRWNET (Modul 5). Order captive juga bisa non-JS:
+	// POST /wifi/order/{id} membuat order lalu redirect ke halaman payment.
+	mux.HandleFunc("GET /wifi", h.handleWifiPortal)
+	mux.HandleFunc("POST /wifi/order/{packageId}", h.handleWifiOrderPost)
+	mux.HandleFunc("GET /wifi/payment/{orderId}", h.handleWifiPaymentPage)
+	mux.HandleFunc("POST /api/wifi/pay/create", h.handleWifiPayCreate)
+	mux.HandleFunc("GET /api/wifi/status/{orderId}", h.handleWifiPayStatus)
+	mux.HandleFunc("GET /wifi/voucher/{orderId}", h.handleWifiVoucherPage)
+
+	// Cron internal.
+	mux.HandleFunc("POST /internal/cron/run", h.handleCronRun)
+
+	// Admin.
+	mux.HandleFunc("GET /admin/login", h.handleAdminLoginForm)
+	mux.HandleFunc("POST /admin/login", h.handleAdminLogin)
+	mux.HandleFunc("POST /admin/logout", h.handleAdminLogout)
+	mux.Handle("GET /admin/dashboard", h.requireAdmin(http.HandlerFunc(h.handleAdminDashboard)))
+
+	mux.Handle("GET /admin/customers", h.requireAdmin(http.HandlerFunc(h.handleAdminCustomers)))
+	mux.Handle("POST /admin/customers", h.requireAdmin(http.HandlerFunc(h.handleAdminCustomersPost)))
+	mux.Handle("POST /admin/customers/{id}/qris-fixed-code", h.requireAdmin(http.HandlerFunc(h.handleAdminAssignFixedCode)))
+	mux.Handle("POST /admin/customers/{id}/qris-unique", h.requireAdmin(http.HandlerFunc(h.handleAdminQrisUnique)))
+	mux.Handle("POST /admin/customers/{id}/qris-unique/deactivate", h.requireAdmin(http.HandlerFunc(h.handleAdminQrisUniqueDeactivate)))
+	mux.Handle("POST /admin/customers/{id}/payment-account", h.requireAdmin(http.HandlerFunc(h.handleAdminPaymentAccount)))
+
+	mux.Handle("GET /admin/packages", h.requireAdmin(http.HandlerFunc(h.handleAdminPackages)))
+	mux.Handle("POST /admin/packages", h.requireAdmin(http.HandlerFunc(h.handleAdminPackagesPost)))
+	mux.Handle("POST /admin/packages/{id}/burst", h.requireAdmin(http.HandlerFunc(h.handleAdminNotYet)))
+	mux.Handle("GET /admin/packages/{id}/burst/check", h.requireAdmin(http.HandlerFunc(h.handleAdminNotYet)))
+
+	mux.Handle("GET /admin/routers", h.requireAdmin(http.HandlerFunc(h.handleAdminRouters)))
+	mux.Handle("POST /admin/routers", h.requireAdmin(http.HandlerFunc(h.handleAdminRoutersPost)))
+
+	mux.Handle("GET /admin/invoices", h.requireAdmin(http.HandlerFunc(h.handleAdminInvoices)))
+	mux.Handle("POST /admin/invoices", h.requireAdmin(http.HandlerFunc(h.handleAdminInvoicesPost)))
+
+	mux.Handle("GET /admin/vouchers", h.requireAdmin(http.HandlerFunc(h.handleAdminVouchers)))
+	mux.Handle("POST /admin/vouchers/{id}/revoke", h.requireAdmin(http.HandlerFunc(h.handleAdminVoucherRevoke)))
+
+	mux.Handle("GET /admin/analytics", h.requireAdmin(http.HandlerFunc(h.handleAdminAnalytics)))
+	mux.Handle("GET /admin/analytics/export.csv", h.requireAdmin(http.HandlerFunc(h.handleAdminAnalyticsCSV)))
+
+	mux.Handle("GET /admin/reconciliation", h.requireAdmin(http.HandlerFunc(h.handleAdminReconciliation)))
+	mux.Handle("POST /admin/reconciliation/confirm", h.requireAdmin(http.HandlerFunc(h.handleAdminReconciliationConfirm)))
+	mux.Handle("POST /admin/reconciliation/batch", h.requireAdmin(http.HandlerFunc(h.handleAdminReconciliationBatch)))
+
+	mux.Handle("GET /admin/qris-reconciliation", h.requireAdmin(http.HandlerFunc(h.handleAdminQrisReconciliation)))
+	mux.Handle("POST /admin/qris-reconciliation/{id}/confirm", h.requireAdmin(http.HandlerFunc(h.handleAdminQrisConfirm)))
+	mux.Handle("POST /admin/qris-reconciliation/{id}/reject", h.requireAdmin(http.HandlerFunc(h.handleAdminQrisReject)))
+	mux.Handle("POST /admin/qris-reconciliation/unmatched", h.requireAdmin(http.HandlerFunc(h.handleAdminQrisUnmatched)))
+
+	mux.Handle("GET /admin/settings", h.requireAdmin(http.HandlerFunc(h.handleAdminSettings)))
+	mux.Handle("POST /admin/settings", h.requireAdmin(http.HandlerFunc(h.handleAdminSettingsPost)))
+	mux.Handle("POST /admin/test-gateway", h.requireAdmin(http.HandlerFunc(h.handleAdminTestGateway)))
+
+	mux.Handle("GET /admin/users", h.requireAdmin(http.HandlerFunc(h.handleAdminUsers)))
+	mux.Handle("POST /admin/users", h.requireAdmin(http.HandlerFunc(h.handleAdminUsersPost)))
+	mux.Handle("POST /admin/users/{id}/password", h.requireAdmin(http.HandlerFunc(h.handleAdminUserPassword)))
+
+	// Portal pelanggan.
+	mux.HandleFunc("GET /portal/login", h.handlePortalLoginForm)
+	mux.HandleFunc("POST /portal/login", h.handlePortalLogin)
+	mux.HandleFunc("POST /portal/logout", h.handlePortalLogout)
+	mux.Handle("GET /portal/check", h.requirePortal(http.HandlerFunc(h.handlePortalCheck)))
+	mux.Handle("GET /portal/invoice/{id}", h.requirePortal(http.HandlerFunc(h.handlePortalInvoice)))
+	mux.Handle("POST /portal/pay/{id}", h.requirePortal(http.HandlerFunc(h.handlePortalPay)))
+	mux.Handle("GET /portal/payment-status/{id}", h.requirePortal(http.HandlerFunc(h.handlePortalPaymentStatus)))
+	mux.Handle("GET /portal/account", h.requirePortal(http.HandlerFunc(h.handlePortalAccount)))
+	mux.Handle("GET /portal/qris-unique", h.requirePortal(http.HandlerFunc(h.handlePortalQrisUnique)))
+	mux.Handle("POST /portal/invoice/{id}/claim-paid", h.requirePortal(http.HandlerFunc(h.handlePortalClaimPaid)))
+
+	// Middleware chain (alur request publik Bab 6):
+	// request ID -> ingress -> recover -> security header -> session -> csrf -> mux.
+	return h.withRequestID(h.withIngress(h.withRecover(h.withSecurityHeaders(h.withSession(h.withCSRF(mux))))))
+}
+
+// requirePortal guard portal pelanggan.
+func (h *Handler) requirePortal(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		sd := SessionOf(r)
+		if sd == nil || sd.UserType != "customer" {
+			http.Redirect(w, r, "/portal/login", http.StatusSeeOther)
+			return
+		}
+		next.ServeHTTP(w, r)
+	})
+}
+
+// handleAdminNotYet menjawab 501 untuk route tahap berikutnya (BurstCalc)
+// dengan pesan jujur; route tetap terdaftar agar kontrak path tidak bergeser.
+func (h *Handler) handleAdminNotYet(w http.ResponseWriter, r *http.Request) {
+	writeJSONError(w, http.StatusNotImplemented, "not_yet", "Modul BurstCalc dikerjakan pada tahap berikutnya (urutan bangun Bab 19)")
+}
+
+// isSecureRequest true bila request datang lewat HTTPS (untuk cookie Secure).
+func isSecureRequest(r *http.Request) bool {
+	if r.TLS != nil {
+		return true
+	}
+	if strings.EqualFold(r.Header.Get("X-Forwarded-Proto"), "https") {
+		return true
+	}
+	if strings.EqualFold(r.Header.Get("CF-Visitor"), `{"scheme":"https"}`) {
+		return true
+	}
+	return false
+}

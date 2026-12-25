@@ -1,0 +1,37 @@
+{{/* customer/check.html: tagihan, paid_until, garansi, saldo (15.2). */ -}}
+{{define "content"}}
+<div class="card">
+  <h1>Tagihan {{.Data.Customer.FullName}}</h1>
+  <div class="stat-grid">
+    <div class="stat"><div class="label">Kode pelanggan</div><div class="angka" style="font-size:1.1rem">{{.Data.Customer.CustomerCode}}</div></div>
+    <div class="stat"><div class="label">Berlaku sampai</div><div class="angka" style="font-size:1.1rem">{{if .Data.Customer.PaidUntil.Valid}}{{tanggal .Data.Customer.PaidUntil.String}}{{else}}-{{end}}</div></div>
+    <div class="stat"><div class="label">Garansi layanan</div><div class="angka" style="font-size:1.1rem">{{if .Data.Customer.GuaranteedTo.Valid}}{{tanggal .Data.Customer.GuaranteedTo.String}}{{else}}-{{end}}</div></div>
+    <div class="stat"><div class="label">Saldo</div><div class="angka">{{rupiah .Data.Customer.BalanceIDR}}</div></div>
+  </div>
+  <p>Status: <span class="badge {{.Data.Customer.Status}}">{{if eq .Data.Customer.Status "active"}}Aktif{{else if eq .Data.Customer.Status "isolated"}}Isolir{{else}}Berhenti{{end}}</span>
+  {{if .Data.Warn}}<span class="badge pending">Belum ada masa berlaku tercatat</span>{{end}}</p>
+</div>
+<div class="card">
+  <h2>Invoice menunggu pembayaran</h2>
+  {{if .Data.Invoices}}
+    <div class="table-scroll"><table class="data">
+      <thead><tr><th>Nomor</th><th>Periode</th><th>Tagihan</th><th>Kode unik</th><th>Total</th><th>Jatuh tempo</th><th></th></tr></thead>
+      <tbody>
+      {{range .Data.Invoices}}
+        <tr>
+          <td>{{.InvoiceNumber}}</td>
+          <td>{{tanggal .PeriodStart}} – {{tanggal .PeriodEnd}}</td>
+          <td>{{rupiah .BaseAmount}}</td>
+          <td>{{.UniqueCode}}</td>
+          <td><strong>{{rupiah .PayableAmount}}</strong></td>
+          <td>{{tanggal .DueDate}}</td>
+          <td><a class="btn small" href="/portal/invoice/{{.ID}}">Detail</a></td>
+        </tr>
+      {{end}}
+      </tbody>
+    </table></div>
+  {{else}}
+    <p>Tidak ada invoice menunggu pembayaran.</p>
+  {{end}}
+</div>
+{{end}}

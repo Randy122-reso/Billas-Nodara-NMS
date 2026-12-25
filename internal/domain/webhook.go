@@ -20,14 +20,14 @@ type WebhookService struct{ Core }
 
 // WebhookEvent hasil verifikasi + normalisasi (kontrak §12.1).
 type WebhookEvent struct {
-	Provider      string
-	EventKey      string
-	ProviderRef   string
-	MerchantRef   string
-	AmountIDR     int64
-	Status        string // paid | pending | failed | expired
+	Provider    string
+	EventKey    string
+	ProviderRef string
+	MerchantRef string
+	AmountIDR   int64
+	Status      string // paid | pending | failed | expired
 	PaymentMethod string
-	PaidAt        string
+	PaidAt      string
 }
 
 // MaxBodyWebhook batas body 256 KiB (kontrak Bab 16).
@@ -68,12 +68,12 @@ func (s *WebhookService) verifyTripay(headers http.Header, raw []byte) (*Webhook
 		return nil, errInvalidSignature()
 	}
 	var body struct {
-		Reference   string `json:"reference"`
+		Reference  string `json:"reference"`
 		MerchantRef string `json:"merchant_ref"`
-		Status      string `json:"status"`
-		Amount      any    `json:"total_amount"`
-		Method      string `json:"payment_method"`
-		PaidAt      string `json:"paid_at"`
+		Status     string `json:"status"`
+		Amount     any    `json:"total_amount"`
+		Method     string `json:"payment_method"`
+		PaidAt     string `json:"paid_at"`
 	}
 	if err := jsonUnmarshalStrictish(raw, &body); err != nil {
 		return nil, &ErrDitolak{Alasan: "body webhook tidak bisa dibaca"}
@@ -83,14 +83,14 @@ func (s *WebhookService) verifyTripay(headers http.Header, raw []byte) (*Webhook
 		return nil, err
 	}
 	return &WebhookEvent{
-		Provider:      "tripay",
-		EventKey:      "tripay:" + body.Reference + ":" + body.Status + ":" + fmt.Sprint(amount),
-		ProviderRef:   body.Reference,
-		MerchantRef:   body.MerchantRef,
-		AmountIDR:     amount,
-		Status:        mapStatus(body.Status),
+		Provider: "tripay",
+		EventKey: "tripay:" + body.Reference + ":" + body.Status + ":" + fmt.Sprint(amount),
+		ProviderRef: body.Reference,
+		MerchantRef: body.MerchantRef,
+		AmountIDR: amount,
+		Status:    mapStatus(body.Status),
 		PaymentMethod: body.Method,
-		PaidAt:        body.PaidAt,
+		PaidAt:    body.PaidAt,
 	}, nil
 }
 
@@ -105,14 +105,14 @@ func (s *WebhookService) verifyMidtrans(headers http.Header, raw []byte) (*Webho
 		return nil, &ErrDitolak{Alasan: "Midtrans belum dikonfigurasi"}
 	}
 	var body struct {
-		SignatureKey      string `json:"signature_key"`
-		OrderID           string `json:"order_id"`
-		StatusCode        string `json:"status_code"`
-		GrossAmount       string `json:"gross_amount"`
+		SignatureKey string `json:"signature_key"`
+		OrderID      string `json:"order_id"`
+		StatusCode   string `json:"status_code"`
+		GrossAmount  string `json:"gross_amount"`
 		TransactionStatus string `json:"transaction_status"`
-		PaymentType       string `json:"payment_type"`
-		TransactionTime   string `json:"transaction_time"`
-		TransactionID     string `json:"transaction_id"`
+		PaymentType  string `json:"payment_type"`
+		TransactionTime string `json:"transaction_time"`
+		TransactionID string `json:"transaction_id"`
 	}
 	if err := jsonUnmarshalStrictish(raw, &body); err != nil {
 		return nil, &ErrDitolak{Alasan: "body webhook tidak bisa dibaca"}
@@ -129,14 +129,14 @@ func (s *WebhookService) verifyMidtrans(headers http.Header, raw []byte) (*Webho
 		return nil, err
 	}
 	return &WebhookEvent{
-		Provider:      "midtrans",
-		EventKey:      "midtrans:" + body.TransactionID + ":" + body.TransactionStatus + ":" + fmt.Sprint(amount),
-		ProviderRef:   body.TransactionID,
-		MerchantRef:   body.OrderID,
-		AmountIDR:     amount,
-		Status:        mapStatus(body.TransactionStatus),
+		Provider: "midtrans",
+		EventKey: "midtrans:" + body.TransactionID + ":" + body.TransactionStatus + ":" + fmt.Sprint(amount),
+		ProviderRef: body.TransactionID,
+		MerchantRef: body.OrderID,
+		AmountIDR: amount,
+		Status:    mapStatus(body.TransactionStatus),
 		PaymentMethod: body.PaymentType,
-		PaidAt:        body.TransactionTime,
+		PaidAt:    body.TransactionTime,
 	}, nil
 }
 
@@ -150,12 +150,12 @@ func (s *WebhookService) verifyXendit(headers http.Header, raw []byte) (*Webhook
 		return nil, errInvalidSignature()
 	}
 	var body struct {
-		ID            string `json:"id"`
-		Status        string `json:"status"`
-		Amount        any    `json:"amount"`
-		ReferenceID   string `json:"reference_id"`
+		ID     string `json:"id"`
+		Status string `json:"status"`
+		Amount any    `json:"amount"`
+		ReferenceID string `json:"reference_id"`
 		PaymentMethod string `json:"payment_method"`
-		PaidAt        string `json:"paid_at"`
+		PaidAt string `json:"paid_at"`
 	}
 	if err := jsonUnmarshalStrictish(raw, &body); err != nil {
 		return nil, &ErrDitolak{Alasan: "body webhook tidak bisa dibaca"}
@@ -165,14 +165,14 @@ func (s *WebhookService) verifyXendit(headers http.Header, raw []byte) (*Webhook
 		return nil, err
 	}
 	return &WebhookEvent{
-		Provider:      "xendit",
-		EventKey:      "xendit:" + body.ID + ":" + body.Status + ":" + fmt.Sprint(amount),
-		ProviderRef:   body.ID,
-		MerchantRef:   body.ReferenceID,
-		AmountIDR:     amount,
-		Status:        mapStatus(body.Status),
+		Provider: "xendit",
+		EventKey: "xendit:" + body.ID + ":" + body.Status + ":" + fmt.Sprint(amount),
+		ProviderRef: body.ID,
+		MerchantRef: body.ReferenceID,
+		AmountIDR: amount,
+		Status:    mapStatus(body.Status),
 		PaymentMethod: body.PaymentMethod,
-		PaidAt:        body.PaidAt,
+		PaidAt:    body.PaidAt,
 	}, nil
 }
 
@@ -214,14 +214,14 @@ func (s *WebhookService) verifyDuitku(headers http.Header, raw []byte) (*Webhook
 		status = "failed"
 	}
 	return &WebhookEvent{
-		Provider:      "duitku",
-		EventKey:      "duitku:" + reference + ":" + resultCode + ":" + fmt.Sprint(amountIDR),
-		ProviderRef:   reference,
-		MerchantRef:   merchantOrderID,
-		AmountIDR:     amountIDR,
-		Status:        status,
+		Provider: "duitku",
+		EventKey: "duitku:" + reference + ":" + resultCode + ":" + fmt.Sprint(amountIDR),
+		ProviderRef: reference,
+		MerchantRef: merchantOrderID,
+		AmountIDR: amountIDR,
+		Status:    status,
 		PaymentMethod: paymentCode,
-		PaidAt:        nowIfPaid(status),
+		PaidAt:    nowIfPaid(status),
 	}, nil
 }
 
@@ -454,7 +454,7 @@ func (s *WebhookService) createVoucherAndEnqueueTx(ctx context.Context, tx *sql.
 		return err
 	}
 	if routerID.Valid {
-		payload := fmt.Sprintf(`{"order_id":%d,"username":%q,"profile":%q,"duration_days":%d},
+		payload := fmt.Sprintf(`{"order_id":%d,"username":%q,"profile":%q,"duration_days":%d}`,
 			orderID, username, pkg.ProfileName, pkg.DurationDays.Int64)
 		return s.S.Retry.enqueueTx(ctx, tx, "hotspot_create", routerID.Int64, payload,
 			fmt.Sprintf("hotspot_create:order:%d", orderID))

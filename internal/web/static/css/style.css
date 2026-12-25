@@ -1,0 +1,140 @@
+/* Billas Go v1.0 — sistem desain §15.1 (CSS sendiri, tanpa framework). */
+:root {
+  --latar: #f6f7f9;
+  --permukaan: #ffffff;
+  --teks: #17202a;
+  --aksen: #0b6e4f;
+  --aksen-gelap: #095a40;
+  --peringatan: #b54708;
+  --bahaya: #b42318;
+  --garis: #d9dee6;
+  --radius: 12px;
+}
+
+* { box-sizing: border-box; }
+html { font-size: 16px; }
+body {
+  margin: 0;
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  background: var(--latar);
+  color: var(--teks);
+  line-height: 1.55;
+}
+.wrap { max-width: 1100px; margin: 0 auto; padding: 16px; }
+
+/* Header brand */
+.site-header {
+  background: var(--permukaan);
+  border-bottom: 1px solid var(--garis);
+}
+.site-header .wrap { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.brand { display: flex; align-items: center; gap: 10px; font-weight: 700; color: var(--aksen); text-decoration: none; font-size: 1.1rem; }
+.brand img { height: 40px; width: auto; }
+nav.menu { display: flex; gap: 4px; flex-wrap: wrap; }
+nav.menu a {
+  padding: 8px 12px; border-radius: 8px; color: var(--teks); text-decoration: none; font-size: .95rem;
+}
+nav.menu a:hover, nav.menu a[aria-current="true"] { background: #eef4f1; color: var(--aksen-gelap); }
+
+/* Kartu dan layout */
+.card {
+  background: var(--permukaan); border: 1px solid var(--garis);
+  border-radius: var(--radius); padding: 16px; margin-bottom: 16px;
+}
+.card h1, .card h2, .card h3 { margin-top: 0; }
+.grid { display: grid; gap: 16px; }
+.grid.paket { grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); }
+.stat-grid { display: grid; gap: 12px; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); }
+.stat { background: var(--permukaan); border: 1px solid var(--garis); border-radius: var(--radius); padding: 12px 16px; }
+.stat .angka { font-size: 1.5rem; font-weight: 700; color: var(--aksen); }
+.stat .label { font-size: .85rem; color: #5b6572; }
+
+/* Paket */
+.paket-kartu { display: flex; flex-direction: column; gap: 8px; }
+.paket-kartu .harga { font-size: 1.25rem; font-weight: 700; color: var(--aksen); }
+
+/* Form */
+.field { margin-bottom: 12px; }
+.field label { display: block; font-weight: 600; margin-bottom: 4px; font-size: .92rem; }
+.field input, .field select, .field textarea {
+  width: 100%; padding: 10px 12px; border: 1px solid var(--garis); border-radius: 8px;
+  font: inherit; background: #fff; color: var(--teks);
+}
+.field .error { color: var(--bahaya); font-size: .85rem; margin-top: 4px; }
+.inline-form { display: inline; }
+
+/* Tombol: aksi utama minimal 44px tinggi (kontrak 15.1) */
+.btn {
+  display: inline-block; min-height: 44px; padding: 10px 18px; border-radius: 8px;
+  border: 1px solid var(--aksen); background: var(--aksen); color: #fff;
+  font: inherit; font-weight: 600; cursor: pointer; text-decoration: none; text-align: center;
+}
+.btn:hover { background: var(--aksen-gelap); }
+.btn.danger { background: var(--bahaya); border-color: var(--bahaya); }
+.btn.danger:hover { background: #931c14; }
+.btn.secondary { background: transparent; color: var(--aksen); }
+.btn.secondary:hover { background: #eef4f1; }
+.btn.small { min-height: 36px; padding: 6px 12px; }
+
+/* Tabel data */
+.table-scroll { overflow-x: auto; }
+table.data { width: 100%; border-collapse: collapse; font-size: .92rem; }
+table.data th, table.data td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--garis); white-space: nowrap; }
+table.data th { color: #5b6572; font-weight: 600; background: #fbfcfd; }
+
+/* Badge status: selalu teks, tidak hanya warna (kontrak 15.1) */
+.badge {
+  display: inline-block; padding: 2px 10px; border-radius: 999px;
+  font-size: .8rem; font-weight: 600; border: 1px solid var(--garis); background: #f1f3f6; color: var(--teks);
+}
+.badge.lunas { background: #e7f4ef; color: var(--aksen-gelap); border-color: #b7ddcd; }
+.badge.unpaid, .badge.pending { background: #fff4e5; color: var(--peringatan); border-color: #edcbb1; }
+.badge.isolated, .badge.expired, .badge.revoked { background: #fdeceb; color: var(--bahaya); border-color: #f3c2bd; }
+.badge.paid { background: #e7f4ef; color: var(--aksen-gelap); border-color: #b7ddcd; }
+.badge.mismatch, .badge.unmatched { background: #fff4e5; color: var(--peringatan); border-color: #edcbb1; }
+.badge.active { background: #e7f4ef; color: var(--aksen-gelap); border-color: #b7ddcd; }
+
+/* Flash message */
+.flash { border-radius: var(--radius); padding: 12px 16px; margin-bottom: 16px; border: 1px solid; }
+.flash.ok { background: #e7f4ef; border-color: #b7ddcd; color: var(--aksen-gelap); }
+.flash.err { background: #fdeceb; border-color: #f3c2bd; color: var(--bahaya); }
+
+/* Poster QRIS §15.3: kartu vertikal lebar maksimum 420px */
+.poster {
+  max-width: 420px; background: var(--permukaan); border: 1px solid var(--garis);
+  border-radius: var(--radius); padding: 20px; text-align: center; margin: 0 auto;
+}
+.poster .brand-row { display: flex; align-items: center; justify-content: center; gap: 10px; margin-bottom: 8px; }
+.poster .brand-row img { height: 40px; width: auto; }
+.poster .brand-row .brand-text { font-weight: 800; letter-spacing: 1px; color: var(--teks); }
+.poster .qris-title { font-size: 1.4rem; font-weight: 800; margin: 4px 0; }
+.poster .merchant { font-weight: 600; }
+.poster .nmid { color: #5b6572; font-size: .88rem; }
+.poster .qr { margin: 12px auto; }
+.poster .qr img { width: 280px; height: 280px; image-rendering: pixelated; }
+.poster .nominal { font-size: 1.5rem; font-weight: 800; color: var(--aksen-gelap); margin: 8px 0; }
+.poster .rincian { font-size: .9rem; color: #5b6572; margin-bottom: 8px; }
+.poster .instruksi { font-size: .88rem; color: var(--peringatan); border-top: 1px dashed var(--garis); padding-top: 10px; }
+
+/* Countdown */
+.countdown { font-variant-numeric: tabular-nums; font-weight: 700; color: var(--aksen-gelap); }
+
+/* QR polos fallback */
+.qr-polos { text-align: center; }
+.qr-polos img { width: 280px; height: 280px; image-rendering: pixelated; }
+
+/* Peringatan sekali tampil */
+.warn-box { background: #fff4e5; border: 1px solid #edcbb1; color: var(--peringatan);
+  border-radius: var(--radius); padding: 14px 16px; margin-bottom: 16px; }
+
+/* Label ZeroTier test */
+.zt-label { display: inline-block; background: #fdeceb; color: var(--bahaya); border: 1px solid #f3c2bd;
+  padding: 2px 10px; border-radius: 999px; font-size: .8rem; font-weight: 600; }
+
+/* Responsif 360px - desktop (kontrak 15.1) */
+@media (max-width: 640px) {
+  nav.menu a { padding: 10px; }
+  .poster .qr img { width: 240px; height: 240px; }
+}
+
+footer.site-footer { color: #5b6572; font-size: .85rem; padding: 24px 0 40px; text-align: center; }

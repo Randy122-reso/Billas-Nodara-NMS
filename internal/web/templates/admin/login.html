@@ -1,0 +1,12 @@
+{{define "content"}}
+<div class="card" style="max-width:440px;margin:0 auto">
+  <h1>Login Admin</h1>
+  <form method="post" action="/admin/login">
+    <div class="field"><label for="username">Username</label>
+      <input id="username" name="username" required autocomplete="username"></div>
+    <div class="field"><label for="password">Password</label>
+      <input id="password" name="password" type="password" required autocomplete="current-password"></div>
+    <button class="btn" type="submit">Masuk</button>
+  </form>
+</div>
+{{end}}

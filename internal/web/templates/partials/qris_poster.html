@@ -1,0 +1,40 @@
+{{define "partial_qris_poster"}}
+{{/* Poster QRIS §15.3: kartu vertikal lebar maksimum 420px.
+1. Baris brand: logo tinggi 40px + teks brand.
+2. Teks QRIS besar, nama merchant dari payload, NMID ter-mask.
+3. QR code PNG dari qr_data_uri, 280x280px, quiet zone cukup.
+4. Nominal terkunci besar.
+5. Rincian kecil jika flag tampil: Tagihan + Kode unik.
+6. Instruksi 1 baris.
+7. Tanpa logo bank, tanpa hardcode NMID dan merchant (kontrak 15.3).
+Poster OFF berarti QR polos tampil sebagai fallback (alur tidak berubah). */ -}}
+{{if .}}
+  {{if poster .}}
+    <div class="poster">
+      <div class="brand-row">
+        {{if .LogoURL}}<img src="{{.LogoURL}}" alt="Logo brand">{{end}}
+        <span class="brand-text">{{.Brand}}</span>
+      </div>
+      <div class="qris-title">QRIS</div>
+      <div class="merchant">{{.Merchant}}</div>
+      {{if .NMIDMasked}}<div class="nmid">NMID: {{.NMIDMasked}}</div>{{end}}
+      <div class="qr"><img src="{{.QRDataURI}}" alt="QR pembayaran" width="280" height="280"></div>
+      <div class="nominal">{{rupiah .Payable}}</div>
+      {{if or (ne .Base 0) (ne .UniqueCode 0)}}
+        <div class="rincian">
+          {{if ne .Base 0}}Tagihan {{rupiah .Base}}{{end}}
+          {{if ne .UniqueCode 0}}{{if ne .Base 0}} · {{end}}Kode unik {{.UniqueCode}}{{end}}
+        </div>
+      {{end}}
+      <div class="instruksi">Scan dan bayar sesuai nominal, jangan diubah.</div>
+    </div>
+  {{else}}
+    {{/* QR polos fallback saat flag poster OFF (kontrak 4.8, 15.3). */ -}}
+    <div class="qr-polos">
+      <img src="{{.QRDataURI}}" alt="QR pembayaran" width="280" height="280">
+      <div class="nominal">{{rupiah .Payable}}</div>
+    </div>
+  {{end}}
+{{end}}
+
+{{end}}

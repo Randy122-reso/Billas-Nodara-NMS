@@ -1,0 +1,17 @@
+{{/* customer/qris_unique.html: QRIS unik, QR tetap, poster, tempo (15.2). */ -}}
+{{define "content"}}
+<div class="card">
+  <h1>QRIS Tetap Saya</h1>
+  {{if .Data.FixedCode}}
+    <p>Kode tetap Anda: <strong>{{.Data.FixedCode.FixedCode}}</strong></p>
+    <p>Total bayar dengan kode tetap ini: {{rupiah .Data.FixedCode.PayableAmount}}</p>
+    {{if .Data.Customer.PaidUntil.Valid}}<p>Berlaku sampai {{tanggal .Data.Customer.PaidUntil.String}}</p>{{end}}
+    {{if .Data.Poster}}
+      {{template "partial_qris_poster" .Data.Poster}}
+    {{end}}
+    <p class="warn-box">QR tetap ini selalu sama selama harga paket tidak berubah. Invoice berikutnya memakai nominal yang sama persis.</p>
+  {{else}}
+    <p>QRIS tetap belum di-assign. Hubungi admin untuk pemasangan kode tetap.</p>
+  {{end}}
+</div>
+{{end}}

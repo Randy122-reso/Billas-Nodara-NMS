@@ -1,0 +1,39 @@
+{{/* admin/settings.html: toggle fitur, status payload ter-mask, peringatan
+(env Bab 15.2). Payload penuh tidak pernah tampil. */ -}}
+{{define "content"}}
+<div class="card">
+  <h1>Pengaturan</h1>
+  <p>Status payload QRIS: {{.Data.QrisStatus}} · NMID ter-mask: <code>{{.Data.QrisNMIDMasked}}</code></p>
+  <p class="warn-box">Payload QRIS, secret gateway, dan kredensial router hanya di env dan backend. Nilai penuh tidak pernah tampil di UI.</p>
+</div>
+<div class="card">
+  <h2>Toggle fitur</h2>
+  <div class="table-scroll"><table class="data">
+    <thead><tr><th>Key</th><th>Nilai</th><th>Ubah</th></tr></thead>
+    <tbody>
+    {{range $k, $v := .Data.Settings}}
+      <tr>
+        <td>{{$k}}</td><td><code>{{$v}}</code></td>
+        <td>
+          {{if or (hasPrefix $k "features.") (hasPrefix $k "qris.")}}
+            <form method="post" action="/admin/settings" class="inline-form">
+              {{csrfField $.CSRFToken}}
+              <input type="hidden" name="key" value="{{$k}}">
+              <select name="value"><option value="true">true</option><option value="false">false</option></select>
+              <button class="btn small" type="submit">Set</button>
+            </form>
+          {{else}}
+            <form method="post" action="/admin/settings" class="inline-form">
+              {{csrfField $.CSRFToken}}
+              <input type="hidden" name="key" value="{{$k}}">
+              <input name="value" value="{{$v}}" style="width:140px">
+              <button class="btn small" type="submit">Set</button>
+            </form>
+          {{end}}
+        </td>
+      </tr>
+    {{end}}
+    </tbody>
+  </table></div>
+</div>
+{{end}}

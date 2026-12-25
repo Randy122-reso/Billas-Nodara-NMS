@@ -1,0 +1,14 @@
+{{/* wifi/payment.html: QR atau instruksi, nominal, countdown expire, status
+polling (15.2). */ -}}
+{{define "content"}}
+<div class="card">
+  <h1>Pembayaran WiFi</h1>
+  <p>Nominal terkunci: <strong>{{rupiah .Data.Order.PayableAmount}}</strong></p>
+  <p>Order berlaku sampai <span class="countdown" data-expires-at="{{.Data.Order.ExpiresAt}}"></span></p>
+  {{if .Data.Poster}}
+    {{template "partial_qris_poster" .Data.Poster}}
+  {{end}}
+  <div>Status: <span id="poll-status" data-order-id="{{.Data.Order.PublicToken}}" data-kind="wifi"></span></div>
+  <p class="warn-box">Jangan ubah nominal. Nominal yang tidak sesuai tidak bisa dikonfirmasi.</p>
+</div>
+{{end}}

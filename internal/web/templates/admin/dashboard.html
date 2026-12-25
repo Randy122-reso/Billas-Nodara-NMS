@@ -1,0 +1,23 @@
+{{/* admin/dashboard.html: angka §12.8 + peringatan payload + retry gagal +
+label ZeroTier test (15.2). */ -}}
+{{define "content"}}
+<div class="card">
+  <h1>Dashboard</h1>
+  {{if .Data.QrisWarn}}<div class="flash err">Payload QRIS statis belum terisi atau invalid. Modul QRIS tidak bisa menerima pembayaran.</div>{{end}}
+  {{if gt .Data.Dash.RetryFailed 0}}<div class="flash err">Antrean retry memiliki {{.Data.Dash.RetryFailed}} job gagal/dead. Periksa koneksi router.</div>{{end}}
+</div>
+<div class="stat-grid">
+  <div class="stat"><div class="angka">{{rupiah .Data.Dash.RevenueToday}}</div><div class="label">Pendapatan hari ini</div></div>
+  <div class="stat"><div class="angka">{{rupiah .Data.Dash.Revenue7Days}}</div><div class="label">Pendapatan 7 hari</div></div>
+  <div class="stat"><div class="angka">{{rupiah .Data.Dash.Revenue30Days}}</div><div class="label">Pendapatan 30 hari</div></div>
+  <div class="stat"><div class="angka">{{.Data.Dash.CustomersActive}}</div><div class="label">Pelanggan aktif</div></div>
+  <div class="stat"><div class="angka">{{.Data.Dash.CustomersIsolir}}</div><div class="label">Isolir</div></div>
+  <div class="stat"><div class="angka">{{.Data.Dash.CustomersStopped}}</div><div class="label">Berhenti</div></div>
+  <div class="stat"><div class="angka">{{.Data.Dash.InvoicesUnpaid}}</div><div class="label">Invoice unpaid</div></div>
+  <div class="stat"><div class="angka">{{.Data.Dash.InvoicesOverdue}}</div><div class="label">Invoice lewat tempo</div></div>
+  <div class="stat"><div class="angka">{{.Data.Dash.VouchersActive}}</div><div class="label">Voucher aktif</div></div>
+  <div class="stat"><div class="angka">{{.Data.Dash.CaptiveOrdersToday}}</div><div class="label">Order captive hari ini</div></div>
+  <div class="stat"><div class="angka">{{.Data.Dash.ClaimsPending}}</div><div class="label">Antrean claim pending</div></div>
+  <div class="stat"><div class="angka">{{.Data.Dash.RetryFailed}}</div><div class="label">Retry gagal</div></div>
+</div>
+{{end}}

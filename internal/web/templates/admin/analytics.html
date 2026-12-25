@@ -1,0 +1,20 @@
+{{/* admin/analytics.html: ringkasan dan form export CSV (15.2). */ -}}
+{{define "content"}}
+<div class="card">
+  <h1>Analitik</h1>
+  <div class="stat-grid">
+    <div class="stat"><div class="angka">{{rupiah .Data.Dash.RevenueToday}}</div><div class="label">Pendapatan hari ini</div></div>
+    <div class="stat"><div class="angka">{{rupiah .Data.Dash.Revenue7Days}}</div><div class="label">7 hari</div></div>
+    <div class="stat"><div class="angka">{{rupiah .Data.Dash.Revenue30Days}}</div><div class="label">30 hari</div></div>
+  </div>
+</div>
+<div class="card">
+  <h2>Export CSV</h2>
+  <form method="get" action="/admin/analytics/export.csv">
+    <div class="field"><label>Dari</label><input type="date" name="from" value="{{.Data.From}}"></div>
+    <div class="field"><label>Sampai</label><input type="date" name="to" value="{{.Data.To}}"></div>
+    <button class="btn" type="submit">Unduh CSV</button>
+  </form>
+  <p>Kolom CSV persis: tanggal,jenis,referensi,pelanggan,paket,base_amount,unique_code,payable_amount,paid_amount,metode,provider,status (§12.8).</p>
+</div>
+{{end}}

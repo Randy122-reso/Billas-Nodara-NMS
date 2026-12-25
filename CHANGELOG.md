@@ -55,7 +55,7 @@ mengikuti urutan bangun Bab 19 (inti uang lebih dulu).
   admin_menu, flash, qris_poster §15.3), 19 halaman, CSS sistem desain sendiri
   (latar #f6f7f9, aksen #0b6e4f, radius 12px, tombol ≥44px, responsif 360px+),
   FuncMap `rupiah/tanggal/tanggalWaktu/csrfField/selected/checked/poster`,
-  JS polling 3 detik + countdown + copy fallback, aset `rnet.svg` dan `logo.svg`
+  JS polling 3 detik + countdown + copy fallback, aset `rnet.png` dan `logo.png`
   buatan (tanpa meniru logo bank).
 - Security Bab 16: bcrypt cost 12, AES-256-GCM format `v1:` AAD `billas-secret-v1`,
   session SQLite (hash token + ingress, publik 24 jam, ZeroTier 8 jam,
@@ -71,17 +71,13 @@ mengikuti urutan bangun Bab 19 (inti uang lebih dulu).
   karantina, poster), `internal/httpapi` (health/ready/header, login+CSRF+action
   400, order→webhook→voucher idempotent, mismatch tidak lunas, 404 data orang
   lain, claim rate limit).
-- Dokumen: README quickstart + SOP BRImerchant, `.env.example` Bab 10, `.gitignore`,
-  `docs/BACKUP-PLAN-GitHub-Universal.md` (terisi data proyek),
-  `docs/STATUS-IMPLEMENTASI.md` (Bab 22 tercentang).
+- Dokumen: README quickstart + SOP BRImerchant, `.env.example` Bab 10, `.gitignore`.
 
 ### Notes (keputusan implementasi vs dokumen)
 
 - Module Go memakai path repo nyata `github.com/Randy122-reso/Billas-Nodara-NMS`
   (dokumen menyebut `billas-go`); sesuai Bab 22, dokumen rencana diperbarui lebih
-  dulu untuk mencatat penyimpangan ini (lihat `docs/STATUS-IMPLEMENTASI.md`).
-- Aset poster memakai SVG (`rnet.svg`/`logo.svg`) alih-alih PNG binary agar repo
-  tetap text-only dan aman di-push via API; layout poster §15.3 tidak berubah.
+  dulu untuk mencatat penyimpangan ini.
 - `internal/rosapi` (RouterOS API binary) dan Modul 9/11 menyusul tahap berikutnya;
   job `retry_queue` jenis perangkat dijawab error jelas sampai eksekutor tersedia
   (urutan bangun Bab 19). Route `POST /admin/packages/{id}/burst` dan

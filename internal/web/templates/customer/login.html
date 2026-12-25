@@ -1,0 +1,13 @@
+{{define "content"}}
+<div class="card" style="max-width:480px;margin:0 auto">
+  <h1>Login Pelanggan</h1>
+  <p>Masuk dengan kode pelanggan atau username PPPoE dan password portal.</p>
+  <form method="post" action="/portal/login">
+    <div class="field"><label for="identifier">Kode pelanggan / Username PPPoE</label>
+      <input id="identifier" name="identifier" required autocomplete="username"></div>
+    <div class="field"><label for="password">Password portal</label>
+      <input id="password" name="password" type="password" required autocomplete="current-password"></div>
+    <button class="btn" type="submit">Masuk</button>
+  </form>
+</div>
+{{end}}
