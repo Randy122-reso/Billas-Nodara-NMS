@@ -1,0 +1,54 @@
+{{/* admin/api_tester.html: Modul 7 API tester, form + 20 run masked (Bab 15.2). */ -}}
+{{define "content"}}
+<div class="card">
+  <h1>Gateway API Tester</h1>
+  <p class="warn-box">Request hanya ke endpoint provider di whitelist path per provider. Base URL dari config, bukan input. Redirect ditolak. Secret di-mask sebelum disimpan dan ditampilkan.</p>
+  <p>Whitelist: tripay <code>/merchant/transaction/list</code>, <code>/transaction/detail</code>; midtrans <code>/v2/status</code>; xendit <code>/v2/invoices</code>; duitku <code>/merchant/inquirystatus</code>. <code>qris_static</code> ditolak.</p>
+</div>
+<div class="card">
+  <h2>Kirim request</h2>
+  <form method="post" action="/admin/api-tester/send">
+    {{csrfField $.CSRFToken}}
+    <div class="grid-2">
+      <label>Provider
+        <select name="provider">
+          <option value="tripay">tripay</option>
+          <option value="midtrans">midtrans</option>
+          <option value="xendit">xendit</option>
+          <option value="duitku">duitku</option>
+        </select>
+      </label>
+      <label>Method
+        <select name="method">
+          <option value="GET">GET</option>
+          <option value="POST">POST</option>
+          <option value="DELETE">DELETE</option>
+        </select>
+      </label>
+      <label>Path (whitelist persis)<input name="path" value="/merchant/transaction/list" required></label>
+    </div>
+    <label>Body (POST, JSON maks API_TESTER_MAX_BODY_BYTES)</label>
+    <textarea name="body" rows="4" placeholder="{}"></textarea>
+    <button class="btn" type="submit">Kirim</button>
+  </form>
+</div>
+<div class="card">
+  <h2>20 run terakhir</h2>
+  <div class="table-scroll"><table class="data">
+    <thead><tr><th>ID</th><th>Provider</th><th>Method</th><th>Path</th><th>Status</th><th>Durasi</th><th>Response</th><th>Error</th><th>Waktu</th></tr></thead>
+    <tbody>
+    {{range .Data.Runs}}
+      <tr>
+        <td>{{.id}}</td><td>{{.provider}}</td><td>{{.method}}</td><td><code>{{.path}}</code></td>
+        <td>{{.status_code}}</td><td>{{.duration_ms}} ms</td>
+        <td><code>{{.response_masked}}</code></td>
+        <td>{{.error_message}}</td>
+        <td>{{.created_at}}</td>
+      </tr>
+    {{else}}
+      <tr><td colspan="9">Belum ada run.</td></tr>
+    {{end}}
+    </tbody>
+  </table></div>
+</div>
+{{end}}

@@ -1,0 +1,68 @@
+{{/* admin/simulator.html: Modul 6 webhook simulator, form + 20 run masked
+(Bab 15.2). Signature tidak pernah tampil utuh. */ -}}
+{{define "content"}}
+<div class="card">
+  <h1>Webhook Simulator</h1>
+  <p class="warn-box">Alat admin berbahaya: dispatch webhook sintetis masuk pipeline webhook yang sama. Mode <code>sign</code> menghasilkan signature asli; mode <code>bypass</code> memakai header penanda tanpa signature. Semua run tercatat ter-mask dan teraudit.</p>
+</div>
+<div class="card">
+  <h2>Dispatch</h2>
+  <form method="post" action="/admin/simulator/webhook">
+    {{csrfField $.CSRFToken}}
+    <div class="grid-2">
+      <label>Provider
+        <select name="provider">
+          <option value="tripay">tripay</option>
+          <option value="midtrans">midtrans</option>
+          <option value="xendit">xendit</option>
+          <option value="duitku">duitku</option>
+        </select>
+      </label>
+      <label>Target type
+        <select name="target_type">
+          <option value="order">order</option>
+          <option value="invoice">invoice</option>
+          <option value="payment_account">payment_account</option>
+        </select>
+      </label>
+      <label>Target ID<input name="target_id" type="number" min="1" required></label>
+      <label>Event
+        <select name="event">
+          <option value="paid">paid</option>
+          <option value="pending">pending</option>
+          <option value="failed">failed</option>
+          <option value="expired">expired</option>
+        </select>
+      </label>
+      <label>Mode
+        <select name="mode">
+          <option value="sign">sign</option>
+          <option value="bypass">bypass</option>
+        </select>
+      </label>
+      <label>Amount override (opsional)<input name="amount_override" type="number" min="1"></label>
+    </div>
+    <button class="btn" type="submit">Dispatch</button>
+  </form>
+</div>
+<div class="card">
+  <h2>20 run terakhir</h2>
+  <div class="table-scroll"><table class="data">
+    <thead><tr><th>ID</th><th>Provider</th><th>Target</th><th>Event</th><th>Mode</th><th>Status</th><th>Signature</th><th>Response</th><th>Waktu</th></tr></thead>
+    <tbody>
+    {{range .Data.Runs}}
+      <tr>
+        <td>{{.id}}</td><td>{{.provider}}</td>
+        <td>{{.target_type}} #{{.target_id}}</td>
+        <td>{{.event}}</td><td>{{.mode}}</td><td>{{.status}}</td>
+        <td><code>{{.signature_masked}}</code></td>
+        <td><code>{{.response_masked}}</code></td>
+        <td>{{.created_at}}</td>
+      </tr>
+    {{else}}
+      <tr><td colspan="9">Belum ada run.</td></tr>
+    {{end}}
+    </tbody>
+  </table></div>
+</div>
+{{end}}

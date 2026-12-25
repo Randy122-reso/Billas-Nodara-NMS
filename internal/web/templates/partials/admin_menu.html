@@ -10,6 +10,8 @@ pengganti guard route 403 (kontrak 15.1). */ -}}
   <a href="/admin/qris-reconciliation">Rekonsiliasi QRIS</a>
   <a href="/admin/reconciliation">Rekonsiliasi Umum</a>
   {{if .EnvBurstCalc}}<a href="/admin/burst">BurstCalc</a>{{end}}
+  {{if .EnvSimulator}}<a href="/admin/simulator">Simulator</a>{{end}}
+  {{if .EnvAPITester}}<a href="/admin/api-tester">API Tester</a>{{end}}
   <a href="/admin/analytics">Analitik</a>
   <a href="/admin/settings">Pengaturan</a>
   <a href="/admin/users">Pengguna</a>
