@@ -17,5 +17,6 @@
   </main>
   {{template "partial_footer" .}}
   <script src="/js/app.js"></script>
+  {{if .PageScript}}<script src="/js/{{.PageScript}}"></script>{{end}}
 </body>
 </html>

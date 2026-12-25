@@ -22,6 +22,8 @@ func (h *Handler) basePage(r *http.Request, title string) *web.PageData {
 		label = "ZeroTier remote: test, belum terverifikasi"
 	}
 	return &web.PageData{
+		EnvBurstCalc:  h.Env.FeatureBurstCalc,
+		EnvNodara:     h.Env.FeatureNodara,
 		Title:         title,
 		Brand:         h.Env.PosterBrand,
 		WifiBrand:     h.Env.WifiBrandName,

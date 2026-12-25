@@ -17,8 +17,9 @@ func (h *Handler) handleHealth(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, `{"status":"ok"}`)
 }
 
-// handleReady database + config + gateway + status qris_static NMID ter-mask.
-// Payload penuh tidak pernah ada di response (kontrak 15.1, Lampiran A.1).
+// handleReady database + config + gateway + status qris_static NMID ter-mask
+// + status konfigurasi Modul 9 dan Modul 10 (Lampiran A.1).
+// Payload penuh tidak pernah ada di response (kontrak 15.1).
 func (h *Handler) handleReady(w http.ResponseWriter, r *http.Request) {
 	type ready struct {
 		Status         string            `json:"status"`
@@ -28,6 +29,9 @@ func (h *Handler) handleReady(w http.ResponseWriter, r *http.Request) {
 		Gateways       map[string]string `json:"gateways"`
 		Worker         string            `json:"worker"`
 		CronTicker     string            `json:"cron_ticker"`
+		BurstCalc      string            `json:"burstcalc"`
+		BurstCalcApply string            `json:"burstcalc_apply"`
+		ZeroTierRemote string            `json:"zerotier_remote"`
 	}
 	resp := ready{
 		Gateways:   map[string]string{},
@@ -60,6 +64,15 @@ func (h *Handler) handleReady(w http.ResponseWriter, r *http.Request) {
 			resp.QrisStatic = "invalid"
 		}
 	}
+	// Status konfigurasi Modul 9 dan Modul 10 (Lampiran A.1). Nilai ini tidak
+	// pernah membuat /ready gagal; ZeroTier hanya off atau test_unverified.
+	resp.BurstCalc = mapOnOff(h.Env.FeatureBurstCalc)
+	resp.BurstCalcApply = mapOnOff(h.Env.FeatureBurstCalcApply)
+	resp.ZeroTierRemote = "off"
+	if h.Env.FeatureZeroTier {
+		resp.ZeroTierRemote = "test_unverified"
+	}
+
 	resp.Gateways["tripay"] = cfgOrNot(h.Env.TripayPrivateKey != "")
 	resp.Gateways["midtrans"] = cfgOrNot(h.Env.MidtransServerKey != "")
 	resp.Gateways["xendit"] = cfgOrNot(h.Env.XenditWebhookToken != "")
@@ -75,6 +88,13 @@ func (h *Handler) handleReady(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	writeJSON(w, http.StatusOK, marshalReady(resp))
+}
+
+func mapOnOff(b bool) string {
+	if b {
+		return "on"
+	}
+	return "off"
 }
 
 func cfgOrNot(configured bool) string {

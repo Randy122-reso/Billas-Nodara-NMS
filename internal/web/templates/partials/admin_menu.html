@@ -1,6 +1,6 @@
 {{define "partial_admin_menu"}}
 {{/* Menu admin: sembunyikan saat flag OFF; menyembunyikan menu bukan
-pengganti guard route 403 (kontrak 15.1). Tahap 1: menu billing. */ -}}
+pengganti guard route 403 (kontrak 15.1). */ -}}
 <nav class="menu">
   <a href="/admin/dashboard">Dashboard</a>
   <a href="/admin/customers">Pelanggan</a>
@@ -9,6 +9,7 @@ pengganti guard route 403 (kontrak 15.1). Tahap 1: menu billing. */ -}}
   <a href="/admin/vouchers">Voucher</a>
   <a href="/admin/qris-reconciliation">Rekonsiliasi QRIS</a>
   <a href="/admin/reconciliation">Rekonsiliasi Umum</a>
+  {{if .EnvBurstCalc}}<a href="/admin/burst">BurstCalc</a>{{end}}
   <a href="/admin/analytics">Analitik</a>
   <a href="/admin/settings">Pengaturan</a>
   <a href="/admin/users">Pengguna</a>

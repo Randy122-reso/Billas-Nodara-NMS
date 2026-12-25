@@ -39,7 +39,7 @@ func (h *Handler) logError(r *http.Request, msg string) {
 	h.logger.Printf("request_id=%s ip=%s path=%s: %s", RequestID(r), ClientIPOf(r), r.URL.Path, msg)
 }
 
-// withSessionTTL mengembalikan TTL session sesuai ingress (kontrak Bab 16:
+// sessionTTL mengembalikan TTL session sesuai ingress (kontrak Bab 16:
 // publik 24 jam, ZeroTier maksimum 8 jam).
 func (h *Handler) sessionTTL(ing Ingress) time.Duration {
 	if ing == IngressZeroTier {
@@ -48,9 +48,8 @@ func (h *Handler) sessionTTL(ing Ingress) time.Duration {
 	return 24 * time.Hour
 }
 
-// Routes menyusun mux lengkap tahap 1 (route billing dan portal Bab 13).
-// Route Modul 9 dan Modul 11 mendaftar pada tahap berikutnya sesuai urutan
-// bangun Bab 19 (inti uang dulu, BurstCalc dan Nodara kemudian).
+// Routes menyusun mux lengkap: 61 route billing + portal, 12 route Modul 9,
+// 3 route manajemen user (Bab 13). Route Modul 11 mendaftar pada fase 13-19.
 func (h *Handler) Routes() http.Handler {
 	mux := http.NewServeMux()
 
@@ -98,8 +97,19 @@ func (h *Handler) Routes() http.Handler {
 
 	mux.Handle("GET /admin/packages", h.requireAdmin(http.HandlerFunc(h.handleAdminPackages)))
 	mux.Handle("POST /admin/packages", h.requireAdmin(http.HandlerFunc(h.handleAdminPackagesPost)))
-	mux.Handle("POST /admin/packages/{id}/burst", h.requireAdmin(http.HandlerFunc(h.handleAdminNotYet)))
-	mux.Handle("GET /admin/packages/{id}/burst/check", h.requireAdmin(http.HandlerFunc(h.handleAdminNotYet)))
+	// Modul 9 BurstCalc (12 route Bab 13, admin-only).
+	mux.Handle("GET /admin/burst", h.requireAdmin(http.HandlerFunc(h.handleBurstPage)))
+	mux.Handle("POST /admin/burst/calc", h.requireAdmin(http.HandlerFunc(h.handleBurstCalc)))
+	mux.Handle("GET /admin/burst/presets", h.requireAdmin(http.HandlerFunc(h.handleBurstPresets)))
+	mux.Handle("POST /admin/burst/presets", h.requireAdmin(http.HandlerFunc(h.handleBurstPresets)))
+	mux.Handle("POST /admin/burst/presets/{id}/delete", h.requireAdmin(http.HandlerFunc(h.handleBurstPresetDelete)))
+	mux.Handle("GET /admin/burst/targets", h.requireAdmin(http.HandlerFunc(h.handleBurstTargets)))
+	mux.Handle("POST /admin/burst/apply", h.requireAdmin(http.HandlerFunc(h.handleBurstApply)))
+	mux.Handle("POST /admin/burst/restore/{id}", h.requireAdmin(http.HandlerFunc(h.handleBurstRestore)))
+	mux.Handle("GET /admin/burst/journal", h.requireAdmin(http.HandlerFunc(h.handleBurstJournal)))
+	mux.Handle("POST /admin/burst/snippet/download", h.requireAdmin(http.HandlerFunc(h.handleBurstSnippetDownload)))
+	mux.Handle("POST /admin/packages/{id}/burst", h.requireAdmin(http.HandlerFunc(h.handlePackageBurstSave)))
+	mux.Handle("GET /admin/packages/{id}/burst/check", h.requireAdmin(http.HandlerFunc(h.handlePackageBurstCheck)))
 
 	mux.Handle("GET /admin/routers", h.requireAdmin(http.HandlerFunc(h.handleAdminRouters)))
 	mux.Handle("POST /admin/routers", h.requireAdmin(http.HandlerFunc(h.handleAdminRoutersPost)))
@@ -157,12 +167,6 @@ func (h *Handler) requirePortal(next http.Handler) http.Handler {
 		}
 		next.ServeHTTP(w, r)
 	})
-}
-
-// handleAdminNotYet menjawab 501 untuk route tahap berikutnya (BurstCalc)
-// dengan pesan jujur; route tetap terdaftar agar kontrak path tidak bergeser.
-func (h *Handler) handleAdminNotYet(w http.ResponseWriter, r *http.Request) {
-	writeJSONError(w, http.StatusNotImplemented, "not_yet", "Modul BurstCalc dikerjakan pada tahap berikutnya (urutan bangun Bab 19)")
 }
 
 // isSecureRequest true bila request datang lewat HTTPS (untuk cookie Secure).

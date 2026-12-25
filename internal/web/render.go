@@ -49,13 +49,19 @@ type PageData struct {
 	Year      int
 	// ZeroTierLabel tampil saat flag ZeroTier ON (kontrak 15.1).
 	ZeroTierLabel string
-	Data          any
+	// EnvBurstCalc menyembunyikan menu BurstCalc saat flag OFF (kontrak 15.1).
+	EnvBurstCalc bool
+	// EnvNodara menu Modul 11 (dipakai fase monitoring).
+	EnvNodara bool
+	// PageScript nama file JS halaman (kontrak path static Bab 13).
+	PageScript string
+	Data       any
 }
 
 // Renderer mem-parse dan menjalankan template.
 type Renderer struct {
-	env      map[string]*template.Template
-	brand    string
+	env       map[string]*template.Template
+	brand     string
 	wifiBrand string
 }
 
@@ -70,6 +76,7 @@ func NewRenderer(brand, wifiBrand string) (*Renderer, error) {
 		"admin/packages.html", "admin/routers.html", "admin/invoices.html",
 		"admin/vouchers.html", "admin/analytics.html", "admin/reconciliation.html",
 		"admin/qris_reconciliation.html", "admin/settings.html", "admin/users.html",
+		"admin/burst.html", "admin/burst_journal.html",
 		"wifi/portal.html", "wifi/payment.html", "wifi/voucher.html",
 		"public/error.html",
 	}
@@ -122,7 +129,7 @@ func (r *Renderer) funcMap() template.FuncMap {
 		"poster": func(p *qris.PosterData) bool {
 			return p != nil && p.Show
 		},
-		"add": func(a, b int) int { return a + b },
+		"add":       func(a, b int) int { return a + b },
 		"hasPrefix": func(s, prefix string) bool { return strings.HasPrefix(s, prefix) },
 	}
 }
