@@ -5,6 +5,7 @@ package config
 
 import (
 	"fmt"
+	"net"
 	"os"
 	"strconv"
 	"strings"
@@ -13,7 +14,7 @@ import (
 	"github.com/Randy122-reso/Billas-Nodara-NMS/internal/support"
 )
 
-// Env menyimpan seluruh konfigurasi v1.0 tahap 1 + Modul 9 (BurstCalc).
+// Env menyimpan seluruh konfigurasi v1.0 (tahap 1 + Modul 6-11).
 type Env struct {
 	AppEnv     string // development | production
 	AppDebug   bool
@@ -92,17 +93,72 @@ type Env struct {
 	QrisListenerEnabled      bool
 	QrisNotificationHMAC     string
 
-	// Flag modul tahap berikutnya; hanya dibaca untuk /ready dan menu.
+	// Modul 9 BurstCalc (Bab 10).
 	BurstCalcRequirePassword bool
 	BurstCalcMaxPresets      int
 	BurstCalcTargetCacheSec  int
-	FeatureWebhookSimulator  bool
-	FeatureAPITester         bool
-	FeatureBurstCalc         bool
-	FeatureBurstCalcApply    bool
-	FeatureNodara            bool
-	FeatureZeroTier          bool
-	ZeroTierAllowedSources   []string
+	// Modul 6/7 production guard (Bab 10).
+	SimulatorAllowProd    bool
+	APITesterAllowProd    bool
+	APITesterMaxBodyBytes int
+	APITesterTimeoutSec   int
+	// Modul 11 Nodara-NMS (Bab 10).
+	NodaraRESTScheme         string
+	NodaraRESTPort           int
+	NodaraRESTUser           string
+	NodaraRESTPass           string
+	NodaraRESTTimeoutSec     int
+	NodaraRESTTLSInsecure    bool
+	NodaraPollActiveSec      int
+	NodaraPollActiveMaxSec   int
+	NodaraPollSecretSec      int
+	NodaraDownPercent        int
+	NodaraWarnPercent        int
+	NodaraDownMinCustomers   int
+	NodaraHoldSec            int
+	NodaraBurstWindowSec     int
+	NodaraStaleAfterPolls    int
+	NodaraEventRetentionDays int
+	NodaraNotifyCooldownSec  int
+	NodaraNotifyRetryMax     int
+	NodaraSSEMaxClients      int
+	NodaraGeoEnabled         bool
+	NodaraInheritRadiusM     int
+	NodaraSuffixRadiusM      int
+	FeatureTelemetry         bool
+	TelemetryPollSec         int
+	TelemetryTimeoutSec      int
+	TelemetryStaleAfterPolls int
+	FeatureOLTSNMP           bool
+	OLTPollSec               int
+	ONURxWarnDBM             int
+	ONURxLOSDBM              int
+	ONURxRetentionDays       int
+	ONUMissingPollsOffline   int
+	FeatureONUReboot         bool
+	FeatureStaticEndpoints   bool
+	StaticPingIntervalSec    int
+	FeatureRouterBackup      bool
+	RouterBackupDir          string
+	RouterBackupMaxFileBytes int64
+	FeatureLicense           bool
+	MonitoringDemo           bool
+	TelegramBotToken         string
+	TelegramChatID           string
+	NodaraWebhookURL         string
+	NodaraWebhookSecret      string
+	// Modul 10 Remote ZeroTier (Bab 10).
+	FeatureZeroTier        bool
+	ZeroTierRemoteHost     string
+	ZeroTierRemotePort     int
+	ZeroTierSessionMaxAge  int
+	ZeroTierAllowedSources []string
+	// Flag modul lain (Bab 10).
+	FeatureWebhookSimulator bool
+	FeatureAPITester        bool
+	FeatureBurstCalc        bool
+	FeatureBurstCalcApply   bool
+	FeatureNodara           bool
 }
 
 func getStr(m map[string]string, key, def string) string {
@@ -258,13 +314,64 @@ func loadFrom(m map[string]string) *Env {
 	e.BurstCalcRequirePassword = getBool(m, "BURSTCALC_APPLY_REQUIRE_PASSWORD", true)
 	e.BurstCalcMaxPresets = getInt(m, "BURSTCALC_MAX_USER_PRESETS", 100)
 	e.BurstCalcTargetCacheSec = getInt(m, "BURSTCALC_TARGET_CACHE_SECONDS", 10)
+	e.SimulatorAllowProd = getBool(m, "WEBHOOK_SIMULATOR_ALLOW_IN_PRODUCTION", false)
+	e.APITesterAllowProd = getBool(m, "API_TESTER_ALLOW_IN_PRODUCTION", false)
+	e.APITesterMaxBodyBytes = getInt(m, "API_TESTER_MAX_BODY_BYTES", 65536)
+	e.APITesterTimeoutSec = getInt(m, "API_TESTER_TIMEOUT_SECONDS", 10)
 
 	e.FeatureWebhookSimulator = getBool(m, "FEATURE_WEBHOOK_SIMULATOR", false)
 	e.FeatureAPITester = getBool(m, "FEATURE_API_TESTER", false)
 	e.FeatureBurstCalc = getBool(m, "FEATURE_BURSTCALC", true)
 	e.FeatureBurstCalcApply = getBool(m, "FEATURE_BURSTCALC_APPLY", false)
 	e.FeatureNodara = getBool(m, "FEATURE_NODARA", true)
+	e.NodaraRESTScheme = getStr(m, "NODARA_REST_SCHEME", "https")
+	e.NodaraRESTPort = getInt(m, "NODARA_REST_PORT", 443)
+	e.NodaraRESTUser = getStr(m, "NODARA_REST_USER", "nodara-read")
+	e.NodaraRESTPass = getStr(m, "NODARA_REST_PASS", "")
+	e.NodaraRESTTimeoutSec = getInt(m, "NODARA_REST_TIMEOUT_SEC", 6)
+	e.NodaraRESTTLSInsecure = getBool(m, "NODARA_REST_TLS_INSECURE", false)
+	e.NodaraPollActiveSec = getInt(m, "NODARA_POLL_ACTIVE_SEC", 10)
+	e.NodaraPollActiveMaxSec = getInt(m, "NODARA_POLL_ACTIVE_MAX_SEC", 30)
+	e.NodaraPollSecretSec = getInt(m, "NODARA_POLL_SECRET_SEC", 600)
+	e.NodaraDownPercent = getInt(m, "NODARA_STATUS_DOWN_PERCENT", 75)
+	e.NodaraWarnPercent = getInt(m, "NODARA_STATUS_WARN_PERCENT", 50)
+	e.NodaraDownMinCustomers = getInt(m, "NODARA_STATUS_DOWN_MIN_CUSTOMERS", 3)
+	e.NodaraHoldSec = getInt(m, "NODARA_STATUS_HOLD_SEC", 20)
+	e.NodaraBurstWindowSec = getInt(m, "NODARA_STATUS_BURST_WINDOW_SEC", 120)
+	e.NodaraStaleAfterPolls = getInt(m, "NODARA_STATUS_STALE_AFTER_POLLS", 3)
+	e.NodaraEventRetentionDays = getInt(m, "NODARA_EVENT_RETENTION_DAYS", 90)
+	e.NodaraNotifyCooldownSec = getInt(m, "NODARA_NOTIFY_COOLDOWN_SEC", 900)
+	e.NodaraNotifyRetryMax = getInt(m, "NODARA_NOTIFY_RETRY_MAX", 5)
+	e.NodaraSSEMaxClients = getInt(m, "NODARA_SSE_MAX_CLIENTS", 20)
+	e.NodaraGeoEnabled = getBool(m, "NODARA_GEOCODE_ENABLED", true)
+	e.NodaraInheritRadiusM = getInt(m, "NODARA_WILAYAH_INHERIT_RADIUS_M", 300)
+	e.NodaraSuffixRadiusM = getInt(m, "NODARA_SUFFIX_RADIUS_M", 30)
+	e.FeatureTelemetry = getBool(m, "FEATURE_TELEMETRY", true)
+	e.TelemetryPollSec = getInt(m, "TELEMETRY_POLL_SEC", 10)
+	e.TelemetryTimeoutSec = getInt(m, "TELEMETRY_TIMEOUT_SEC", 6)
+	e.TelemetryStaleAfterPolls = getInt(m, "TELEMETRY_STALE_AFTER_POLLS", 3)
+	e.FeatureOLTSNMP = getBool(m, "FEATURE_OLT_SNMP", true)
+	e.OLTPollSec = getInt(m, "OLT_POLL_SEC", 30)
+	e.ONURxWarnDBM = getInt(m, "ONU_RX_WARN_DBM", -25)
+	e.ONURxLOSDBM = getInt(m, "ONU_RX_LOS_DBM", -27)
+	e.ONURxRetentionDays = getInt(m, "ONU_RX_RETENTION_DAYS", 7)
+	e.ONUMissingPollsOffline = getInt(m, "ONU_MISSING_POLLS_OFFLINE", 2)
+	e.FeatureONUReboot = getBool(m, "FEATURE_ONU_REBOOT", false)
+	e.FeatureStaticEndpoints = getBool(m, "FEATURE_STATIC_ENDPOINTS", true)
+	e.StaticPingIntervalSec = getInt(m, "STATIC_PING_INTERVAL_SEC", 60)
+	e.FeatureRouterBackup = getBool(m, "FEATURE_ROUTER_BACKUP", false)
+	e.RouterBackupDir = getStr(m, "ROUTER_BACKUP_DIR", "/data/mtbackup")
+	e.RouterBackupMaxFileBytes = int64(getInt(m, "ROUTER_BACKUP_MAX_FILE_BYTES", 16777216))
+	e.FeatureLicense = getBool(m, "FEATURE_LICENSE", false)
+	e.MonitoringDemo = getBool(m, "MONITORING_DEMO", false)
+	e.TelegramBotToken = getStr(m, "TELEGRAM_BOT_TOKEN", "")
+	e.TelegramChatID = getStr(m, "TELEGRAM_CHAT_ID", "")
+	e.NodaraWebhookURL = getStr(m, "NODARA_WEBHOOK_URL", "")
+	e.NodaraWebhookSecret = getStr(m, "NODARA_WEBHOOK_SECRET", "")
 	e.FeatureZeroTier = getBool(m, "FEATURE_ZEROTIER_REMOTE", false)
+	e.ZeroTierRemoteHost = getStr(m, "ZEROTIER_REMOTE_HOST", "")
+	e.ZeroTierRemotePort = getInt(m, "ZEROTIER_REMOTE_PORT", 8081)
+	e.ZeroTierSessionMaxAge = getInt(m, "ZEROTIER_REMOTE_SESSION_MAX_AGE", 28800)
 	e.ZeroTierAllowedSources = getList(m, "ZEROTIER_REMOTE_ALLOWED_SOURCES", nil)
 
 	return e
@@ -274,7 +381,6 @@ func loadFrom(m map[string]string) *Env {
 func (e *Env) IsProduction() bool { return e.AppEnv == "production" }
 
 // Validate memeriksa kombinasi env yang wajib (kontrak Bab 10 dan 16).
-// APP_DEBUG=true di production ditolak boot.
 func (e *Env) Validate() error {
 	if e.AppEnv != "production" && e.AppEnv != "development" {
 		return fmt.Errorf("APP_ENV harus production atau development, dapat %q", e.AppEnv)
@@ -317,6 +423,70 @@ func (e *Env) Validate() error {
 	}
 	if e.BurstCalcTargetCacheSec < 0 || e.BurstCalcTargetCacheSec > 60 {
 		return fmt.Errorf("BURSTCALC_TARGET_CACHE_SECONDS harus 0-60, dapat %d", e.BurstCalcTargetCacheSec)
+	}
+	// Production guard Modul 6/7 (Bab 10): flag ON di production butuh izin env.
+	if e.FeatureWebhookSimulator && e.IsProduction() && !e.SimulatorAllowProd {
+		return fmt.Errorf("FEATURE_WEBHOOK_SIMULATOR=true di production wajib WEBHOOK_SIMULATOR_ALLOW_IN_PRODUCTION=true")
+	}
+	if e.FeatureAPITester && e.IsProduction() && !e.APITesterAllowProd {
+		return fmt.Errorf("FEATURE_API_TESTER=true di production wajib API_TESTER_ALLOW_IN_PRODUCTION=true")
+	}
+	if e.APITesterMaxBodyBytes < 1 || e.APITesterMaxBodyBytes > 1048576 {
+		return fmt.Errorf("API_TESTER_MAX_BODY_BYTES harus 1-1048576, dapat %d", e.APITesterMaxBodyBytes)
+	}
+	if e.APITesterTimeoutSec < 1 || e.APITesterTimeoutSec > 60 {
+		return fmt.Errorf("API_TESTER_TIMEOUT_SECONDS harus 1-60, dapat %d", e.APITesterTimeoutSec)
+	}
+	// Modul 10 (Bab 10): flag ON wajib host IP literal, port sah, allowlist
+	// CIDR bukan 0.0.0.0/0 atau ::/0, umur session terbatas.
+	if e.FeatureZeroTier {
+		if net.ParseIP(e.ZeroTierRemoteHost) == nil {
+			return fmt.Errorf("ZEROTIER_REMOTE_HOST wajib IP literal saat FEATURE_ZEROTIER_REMOTE=true, dapat %q", e.ZeroTierRemoteHost)
+		}
+		if e.ZeroTierRemotePort < 1 || e.ZeroTierRemotePort > 65535 {
+			return fmt.Errorf("ZEROTIER_REMOTE_PORT harus 1-65535, dapat %d", e.ZeroTierRemotePort)
+		}
+		if len(e.ZeroTierAllowedSources) == 0 {
+			return fmt.Errorf("ZEROTIER_REMOTE_ALLOWED_SOURCES wajib minimal 1 CIDR saat FEATURE_ZEROTIER_REMOTE=true")
+		}
+		for _, src := range e.ZeroTierAllowedSources {
+			_, network, err := net.ParseCIDR(src)
+			if err != nil {
+				return fmt.Errorf("ZEROTIER_REMOTE_ALLOWED_SOURCES entry invalid: %q (harus CIDR)", src)
+			}
+			if (network.IP.To4() != nil && network.String() == "0.0.0.0/0") || network.String() == "::/0" {
+				return fmt.Errorf("ZEROTIER_REMOTE_ALLOWED_SOURCES tidak boleh membuka seluruh internet: %s", network)
+			}
+		}
+	}
+	if e.ZeroTierSessionMaxAge < 900 || e.ZeroTierSessionMaxAge > 28800 {
+		return fmt.Errorf("ZEROTIER_REMOTE_SESSION_MAX_AGE harus 900-28800 detik, dapat %d", e.ZeroTierSessionMaxAge)
+	}
+	// Modul 11 (Bab 10): fail-safe — REST pass kosong bukan error boot; nilai
+	// invalid adalah error boot. Telegram wajib berpasangan.
+	if e.FeatureNodara {
+		if e.NodaraRESTScheme != "http" && e.NodaraRESTScheme != "https" {
+			return fmt.Errorf("NODARA_REST_SCHEME hanya http atau https, dapat %q", e.NodaraRESTScheme)
+		}
+		if e.NodaraRESTPort < 1 || e.NodaraRESTPort > 65535 {
+			return fmt.Errorf("NODARA_REST_PORT harus 1-65535, dapat %d", e.NodaraRESTPort)
+		}
+		if e.NodaraPollActiveSec <= 0 || e.NodaraPollActiveMaxSec < e.NodaraPollActiveSec {
+			return fmt.Errorf("interval polling Modul 11 invalid: aktif %d, maks %d", e.NodaraPollActiveSec, e.NodaraPollActiveMaxSec)
+		}
+		if e.NodaraDownPercent < 1 || e.NodaraDownPercent > 100 || e.NodaraWarnPercent < 1 ||
+			e.NodaraWarnPercent > 100 || e.NodaraWarnPercent >= e.NodaraDownPercent {
+			return fmt.Errorf("persen status Modul 11 invalid: warn %d, down %d", e.NodaraWarnPercent, e.NodaraDownPercent)
+		}
+		if (e.TelegramBotToken != "") != (e.TelegramChatID != "") {
+			return fmt.Errorf("TELEGRAM_BOT_TOKEN dan TELEGRAM_CHAT_ID wajib terisi berpasangan")
+		}
+		if e.MonitoringDemo && e.IsProduction() {
+			return fmt.Errorf("MONITORING_DEMO=true ditolak boot di production")
+		}
+		if e.FeatureONUReboot && !e.FeatureOLTSNMP {
+			return fmt.Errorf("FEATURE_ONU_REBOOT=true wajib FEATURE_OLT_SNMP=true")
+		}
 	}
 	return nil
 }
