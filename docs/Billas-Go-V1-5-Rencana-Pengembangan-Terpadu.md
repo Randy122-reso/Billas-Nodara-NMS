@@ -3880,7 +3880,7 @@ Prinsip: setiap aturan uang Bab 12 punya test. Test yang hanya membuktikan halam
 
 ### 18.1 Unit test domain
 
-- [ ] `qris.WithAmount` 150015, Tag 01, Tag 54, urutan tag, CRC, hapus tip, NMID Tag 51 sub 02, error amount 0, CRC rusak, Tag 53 bukan 360.
+- [x] `qris.WithAmount` 150015, Tag 01, Tag 54, urutan tag, CRC, hapus tip, NMID Tag 51 sub 02, error amount 0, CRC rusak, Tag 53 bukan 360.
 - [ ] Periode dan tempo: akhir bulan, Februari, kabisat, bayar awal anchor tetap, bayar telat dalam tenggang, bayar telat lewat tenggang rebase, contoh tabel §12.3 semua.
 - [ ] `markPaid` garansi monoton, `isolirDue` skip garansi, `paid_until` kosong tidak auto-isolir.
 - [ ] Alokasi saldo §12.4: bayar kurang jadi saldo, bayar pas, bayar lebih jadi prepaid, 12 periode maksimal, saldo tidak negatif.
@@ -3891,8 +3891,8 @@ Prinsip: setiap aturan uang Bab 12 punya test. Test yang hanya membuktikan halam
 - [ ] Format Rupiah 150015 menjadi `Rp150.015`, tanggal Indonesia, CSV header dan formula injection.
 - [ ] AES-256-GCM format `v1:` roundtrip, nonce beda menghasilkan ciphertext beda, format rusak ditolak.
 - [ ] Signature provider: fixture sandbox 5 provider lulus, signature salah ditolak, nominal desimal bukan nol masuk mismatch.
-- [ ] BurstCalc contoh emas 5M/10M menghasilkan string persis §12.9. Konversi Mbps desimal 1,5 menjadi 1500 kbps, 512 kbps tetap 512, range invalid ditolak per field.
-- [ ] Parser kanonik: `5000k` sama `5M`, `1.5M` sama 1500, `8` sama `8s`, `1m` sama 60, `rate-limit` kosong, token ekor hilang, nama target berspasi tidak masuk snippet.
+- [x] BurstCalc contoh emas 5M/10M menghasilkan string persis §12.9. Konversi Mbps desimal 1,5 menjadi 1500 kbps, 512 kbps tetap 512, range invalid ditolak per field.
+- [x] Parser kanonik: `5000k` sama `5M`, `1.5M` sama 1500, `8` sama `8s`, `1m` sama 60, `rate-limit` kosong, token ekor hilang, nama target berspasi tidak masuk snippet.
 - [ ] Peringatan BurstCalc semua kode §12.9, snippet IP statis tanpa field wajib kosong dengan `missing_fields`, bukan placeholder.
 - [ ] Klasifikasi ingress §12.10: source allowlist dan host ZeroTier, flag OFF, route terlarang, cookie per ingress, HSTS tidak ada di HTTP ZeroTier.
 - [ ] Mesin status Modul 11 tabel kasus: eligible 0 abu, offline 0 hijau, 1 dari 10 kuning, 2 dari 2 kuning tua bukan merah, 3 dari 4 persen 75 kandidat lalu merah sesudah hold 20 detik, flap sebelum hold batal, burst 50 persen dalam 120 detik berlabel serentak, putus bertahap berlabel bertahap, data basi abu.
@@ -3901,7 +3901,7 @@ Prinsip: setiap aturan uang Bab 12 punya test. Test yang hanya membuktikan halam
 - [ ] Suffix dan kode tampil: titik dalam 30 meter suffix kosong lalu A lalu B, titik jauh tanpa suffix, urut wilayah tidak bergeser sesudah node dihapus, slug wilayah benar.
 - [ ] Waris wilayah: tetangga 300 meter menang, di luar radius geocode dipanggil 1 kali, koreksi manual tidak ditimpa, geocoder gagal titik tetap tersimpan.
 - [ ] Kepastian ONU: tanpa ONU terhubung dugaan, mayoritas ONU offline terkonfirmasi, mayoritas ONU online bertentangan, seri dugaan, dan warna node tidak berubah oleh ketiganya.
-- [ ] Sebab offline: ONU LOS, Rx lemah, ONU online PPPoE offline, ONU offline tanpa Rx, tanpa ONU, masing-masing label persis §12.11.
+- [x] Sebab offline: ONU LOS, Rx lemah, ONU online PPPoE offline, ONU offline tanpa Rx, tanpa ONU, masing-masing label persis §12.11.
 - [ ] Keadaan Rx dan ambang: transisi normal ke weak ke los ke normal membuat tepat 2 event, osilasi di ambang tidak banjir, ambang settings menggeser env sesudah diubah.
 - [ ] Rate telemetri: selisih counter dibagi selang nyata, counter mundur rate 0, interface hilang muncul lagi baseline baru, queue dinamis tidak dicocokkan ke endpoint statis, WAN belum dipilih tidak membuat `bw_daily`.
 - [ ] Korelasi MAC: unik kedua sisi terhubung otomatis, MAC dobel tidak terhubung, link manual tidak ditimpa dan tidak dilepas otomatis, 1 customer tidak bisa punya 2 ONU.
@@ -4092,18 +4092,19 @@ SNMP OLT dan ONU, telemetri, klien statis, backup router, dan lisensi sudah masu
 | Dokumen rencana v1.0 | Selesai, dokumen ini |
 | Fase 1-2 timeline (inti uang) | [x] SELESAI implementasi tahap 1 (2026-12-25): config, store DDL 39 tabel + migrate idempotent + seed, session + CSRF, skeleton HTTP, customer/paket/invoice, Modul 8 lengkap (Bab 4.8), algoritma §12.3-§12.6, poster R.NET WIFI, test Lampiran B dan D1-D8 lulus |
 | Fase 3-6 timeline (gateway + handler + UI) | [x] SELESAI implementasi tahap 1 (2026-12-25): webhook pipeline 4 provider + idempotency + mismatch tidak auto-lunas, retry_queue + cron 10 task, hotspot voucher + captive portal RTRWNET, admin billing lengkap subset Bab 13, analytics CSV, UI SSR Bab 15 subset billing/portal (19 halaman + poster §15.3), backup VACUUM INTO, test integrasi HTTP lulus |
-| Fase 4 timeline (`rosapi`) | Rencana tahap 2: eksekutor perangkat `retry_queue` menunggu `internal/rosapi`; job jenis perangkat dijawab error jelas sampai tersedia |
-| Fase 9-12 timeline (Modul 6, 7, 9, 10) | Rencana, belum implementasi; route `POST /admin/packages/{id}/burst` dan `GET /admin/packages/{id}/burst/check` terdaftar dan menjawab 501 |
-| Monitoring terpadu Nodara-NMS Modul 11 | Rancangan terpadu dan kontrak tersinkron revisi 1.5, belum implementasi, default ON tetapi kolektor RouterOS menunggu kredensial `nodara-read` dan SNMP menunggu OLT terdaftar |
-| Remote ZeroTier Modul 10 | Rancangan fitur test, belum ditest di perangkat, default OFF |
-| Image dan deploy | Rencana, belum build; binary amd64 statis ±14 MB (build `-trimpath -ldflags "-s -w"`, tanpa UPX) |
+| Fase 4 timeline (`rosapi`) | [x] SELESAI tahap lanjutan (2026-12-25): `cmd/billas/main.go` 13 subcommand Bab 9; `internal/rosapi` klien RouterOS API binary (encode length-prefixed, login plain+challenge, `.proplist`, TLS pin fingerprint, parser uptime/boolean; test fake server); eksekutor perangkat `internal/domain/mikrotik.go` peta Bab 8.3 (hotspot_create idempoten, disable/remove/kick, pppoe_enable/disable/kick, BurstRead/List/Set, CheckBurstTLS); worker `retry_queue` terhubung (ClaimDue membawa job_type+router_id) |
+| Fase 9-12 timeline (Modul 6, 7, 9, 10) | [x] SELESAI tahap lanjutan: Modul 6 Simulator (default OFF + production guard, dispatch pipeline webhook sama, run ter-mask + audit, 6 test); Modul 7 API Tester (default OFF + guard, whitelist path, SSRF-safe, redirect ditolak, secret ter-mask); Modul 9 BurstCalc (`internal/burst` rumus integer §12.9 + parser kanonik D14, preset builtin idempoten, apply mutex + idempotensi client_request_id + konflik 409 D15, restore berpagar D16, queue 6 field D17, cek drift, journal, 12 route `/admin/burst/*`, test fake RouterOS); Modul 10 ZeroTier guard (klasifikasi CIDR + host pin, flag OFF 403 D18, cookie `billas_session_zt` — spike §17.8.6: MENUNGGU PERANGKAT) |
+| Monitoring terpadu Nodara-NMS Modul 11 | [x] SELESAI tahap lanjutan (inti): klien REST read-only `.proplist` 8 MiB + SNMP OLT gosnmp 7 profil berlabel jujur + FTP pasif; mesin status murni D19-21/D31/D32; poller presence diff tulis-hanya-perubahan + belum termap + sinkron secret 600 detik + sync_putus/pulih per episode; outbox Telegram/webhook dedup + cooldown D29 + retry bertingkat; 7 route HTTP + SSE heartbeat; cron nodara_cleanup; `deploy/mikrotik/*.rsc` contoh tanpa secret. PENGUATAN (peta Leaflet, telemetri counter penuh, walk ONU penuh, eksekusi backup, lisensi): menyusul fase pengerasan; kolektor menunggu kredensial `nodara-read` dan OLT terdaftar (spike: MENUNGGU PERANGKAT) |
+| Remote ZeroTier Modul 10 | [x] KODE selesai tahap lanjutan (guard D18 lulus), default OFF, tetap fitur test; spike §17.8.6 di perangkat nyata: MENUNGGU PERANGKAT — tidak ada klaim terverifikasi tanpa catatan spike |
+| Image dan deploy | [x] SELESAI tahap lanjutan: `docker/Dockerfile` (scratch multi-stage, healthcheck subcommand), `docker/Dockerfile.alpine` (debug UID 1000), `docker-compose.yml` 2 service (billas + billas-cloudflared), `LICENSE` MIT, `deploy/mikrotik/nodara-read.rsc` + `monitoring-firewall.rsc` (tanpa IP produksi). Build image pertama via CI: menunggu run workflow |
+| CI workflow `.github/workflows/build-push.yml` | [x] Ada di main — ditambahkan manual via web (commit `74a1c91`); run build pertama menunggu trigger workflow, lalu tag `v1.0.0` untuk build GHCR pertama |
 
 Catatan implementasi tahap 1 (Bab 22 aturan: penyimpangan dicatat lebih dulu, kode mengikuti dokumen):
 
 1. Module Go memakai path repo nyata `github.com/Randy122-reso/Billas-Nodara-NMS`; Bab 2 menyebut `billas-go` sebagai nama resmi produk dan image, tetapi repo kerja yang tersedia adalah ini. Nama produk, container, dan image tidak berubah.
 2. `addPeriodInclusive` §12.3 diimplementasi persis kedua contoh normatifnya: 31 Januari 2027 + 1 bulan -> 27 Februari 2027, dan baris "Akhir bulan" tabel §12.3 start 28 Februari 2027 -> 30 Maret 2027 (hari terakhir bulan awal diperlakukan seperti hari 31).
 3. Token CSRF diturunkan deterministik dari token session (`HMAC-SHA256(token, "billas-csrf-v1")`) dan database menyimpan hash-nya, sehingga kontrak "database menyimpan hash" tetap terpenuhi sambil form tetap bisa dirender.
-4. Eksekutor perangkat `retry_queue` (hotspot/pppoe push) belum ada sampai tahap `rosapi`; job ditandai gagal dengan pesan jelas dan masuk backoff, tidak pernah ditunggu handler.
+4. Eksekutor perangkat `retry_queue` (hotspot/pppoe push) belum ada sampai tahap `rosapi`; job ditandai gagal dengan pesan jelas dan masuk backoff, tidak pernah ditunggu handler. (Catatan tahap 1 — sudah terjawab tahap lanjutan: `internal/rosapi` dan worker `retry_queue` terhubung.)
 
 Berkas utama yang direncanakan: `cmd/billas/main.go`, `internal/config/env.go`, `internal/store/schema.sql`, `internal/store/migrate.go`, `internal/qris/qris.go`, `internal/domain/invoice.go`, `internal/domain/reconciliation.go`, `internal/domain/webhook.go`, `internal/rosapi/client.go`, `internal/monitoring/rest.go`, `internal/monitoring/telemetry.go`, `internal/monitoring/snmp.go`, `internal/domain/nodara_status.go`, `internal/domain/monitoring_onu.go`, `internal/httpapi/server.go`, `internal/httpapi/handlers_nodara.go`, `internal/web/templates/partials/qris_poster.html`, `docker/Dockerfile`, `docker-compose.yml`, `docker-compose.test.yml`, `deploy/mikrotik/` termasuk `zerotier-remote.rsc`, `deploy/tailscale/`. Tidak ada `mikrotik-app.yaml`.
 
