@@ -1,8 +1,9 @@
 # Backup Plan — Push Proyek Koding ke GitHub (Universal)
 
 > **Status dokumen: SUDAH TERISI untuk proyek Billas Go v1.0 — repo `Billas-Nodara-NMS`.**
-> Diperbarui 25 Desember 2026 (setelah tahap lanjutan). Seluruh 8 commit sequence
-> selesai. Bagian 0, misi lanjutan, status implementasi, plan terpilih, dan checklist
+> Diperbarui 25-26 Desember 2026 (setelah tahap lanjutan). Seluruh 8 commit sequence
+> selesai; workflow CI sudah di `main` (`74a1c91`); file test lengkap (`e32ee21`).
+> Bagian 0, misi lanjutan, status implementasi, plan terpilih, dan checklist
 > diisi dengan data proyek nyata. PLAN A-D dipertahankan sebagai fallback pemulihan.
 >
 > Dokumen sumber kebenaran proyek: `Billas-Go-V1-5-Rencana-Pengembangan-Terpadu.md`
@@ -17,11 +18,11 @@
 | Nama repo | `Billas-Nodara-NMS` |
 | URL repo | https://github.com/Randy122-reso/Billas-Nodara-NMS |
 | Branch target | `main` (satu-satunya branch, tidak dilindungi) |
-| Kondisi repo saat ini | **Tahap 1 + tahap lanjutan selesai** — commit terakhir `a395768` "docs: README v1.0 lengkap". Fresh clone: `go build` OK, `go vet` OK, `go test ./...` lulus semua (domain, httpapi, qris, rosapi, support) |
+| Kondisi repo saat ini | **Tahap 1 + tahap lanjutan selesai + file test lengkap** — commit terakhir `e32ee21` "test: lengkapi file test yang belum ter-push". Fresh clone 26 Des (Go 1.26.0): `go build` OK, `go vet` OK, `go test ./...` lulus semua (burst, domain, httpapi, monitoring, qris, rosapi, support) |
 | Module Go | `github.com/Randy122-reso/Billas-Nodara-NMS` |
 | Bahasa/stack | Go 1.26 (dipin go.mod), SQLite WAL 1 file `/data/billas.db` (modernc pure Go), `net/http` stdlib, `html/template` + embed, 1 binary `billas`, 2 container produksi (app + cloudflared), gosnmp untuk OLT |
-| Isi repo sekarang | Root: `.env.example`, `.gitattributes`, `.gitignore`, `CHANGELOG.md`, `LICENSE`, `README.md`, `go.mod`, `go.sum`, `docker-compose.yml`, `cmd/billas/`, `internal/` (12 paket: config, store, session, qris, domain, httpapi, web, support, rosapi, burst, monitoring + nodara di domain), `docker/` (Dockerfile + .alpine), `deploy/mikrotik/` (2 .rsc), `docs/` (3 dokumen) |
-| Status tes proyek | `go test ./...` lulus semua. Spike perangkat nyata (RouterOS API lab, REST `nodara-read`, OLT SNMP walk, QRIS ter-scan 2 aplikasi, restore drill, ZeroTier §17.8.6): **MENUNGGU PERANGKAT** |
+| Isi repo sekarang | Root: `.env.example`, `.gitattributes`, `.gitignore`, `CHANGELOG.md`, `LICENSE`, `README.md`, `go.mod`, `go.sum`, `docker-compose.yml`, `cmd/billas/`, `internal/` (12 paket: config, store, session, qris, domain, httpapi, web, support, rosapi, burst, monitoring + nodara di domain), `docker/` (Dockerfile + .alpine), `deploy/mikrotik/` (2 .rsc), `.github/workflows/build-push.yml`, `docs/` (3 dokumen) |
+| Status tes proyek | `go test ./...` lulus semua — kini termasuk `internal/burst` dan `internal/monitoring`. Spike perangkat nyata (RouterOS API lab, REST `nodara-read`, OLT SNMP walk, QRIS ter-scan 2 aplikasi, restore drill, ZeroTier §17.8.6): **MENUNGGU PERANGKAT** |
 
 ## MISI LANJUTAN — instruksi master dari pemilik proyek (25 Desember 2026)
 
@@ -40,7 +41,7 @@ README.md, CHANGELOG.md, serta file relevan untuk repo ini."*
 3. [x] `feat: Modul 6 Webhook Simulator + Modul 7 Gateway API Tester (default OFF)` — pipeline sama sign/bypass, SSRF-safe whitelist, 6 test.
 4. [x] `feat: Modul 10 ZeroTier guard ingress (default OFF)` — D18 flag OFF 403, member luar allowlist 403, cookie `_zt`.
 5-6. [x] `feat: Modul 11 Nodara-NMS` — REST read-only 8 MiB, SNMP gosnmp 7 profil jujur, FTP pasif, mesin status D19-21/D31/D32, poller diff+belum termap+sinkron secret, outbox dedup+cooldown D29+retry, 7 route + SSE, cron nodara_cleanup, 2 .rsc.
-7. [x] `build:` Dockerfile scratch + Alpine, compose 2 service, LICENSE MIT, 2 .rsc. **Workflow CI disiapkan di workspace** (`billas/.github/workflows/build-push.yml`, salinan `download/build-push.yml`) — integrasi chat ditolak GitHub untuk `.github/workflows/*` (butuh scope `workflow`); tambahkan manual via web atau PLAN D.
+7. [x] `build:` Dockerfile scratch + Alpine, compose 2 service, LICENSE MIT, 2 .rsc. Workflow CI sudah di `main` (`.github/workflows/build-push.yml`, commit `74a1c91` — ditambahkan pemilik via web).
 8. [x] `docs:` README v1.0, CHANGELOG 0.2.0, STATUS-IMPLEMENTASI tercentang per fase (Bab 22 record).
 
 ### Pekerjaan tersisa (menunggu perangkat / fase pengerasan Bab 19)
@@ -50,7 +51,7 @@ README.md, CHANGELOG.md, serta file relevan untuk repo ini."*
   drill, ZeroTier spike §17.8.6.
 - Fase pengerasan Modul 11: peta Leaflet vendor, telemetri counter penuh, walk ONU
   penuh + korelasi MAC, eksekusi backup router, aktivasi lisensi.
-- Tambahkan workflow CI manual, lalu tag `v1.0.0` untuk build GHCR pertama.
+- Tag `v1.0.0` untuk build GHCR pertama (workflow CI sudah terpasang di `main`).
 
 ### Aturan kerja yang tidak boleh dilanggar (dari dokumen rencana)
 
@@ -79,25 +80,25 @@ README.md, CHANGELOG.md, serta file relevan untuk repo ini."*
 | Fase 11 Modul 9 BurstCalc | [x] Selesai tahap lanjutan | D13-D17 lulus, 12 route |
 | Fase 12 Modul 10 ZeroTier | [x] Selesai tahap lanjutan (kode) | D18 lulus; spike: menunggu perangkat |
 | Fase 13-19 Modul 11 Monitoring | [x] Selesai tahap lanjutan (inti) | presence/status/event/outbox/HTTP/SSE/cron; peta+telemetri penuh+walk ONU+backup+lisensi: fase pengerasan; spike: menunggu perangkat |
-| Fase 7 Integration test | [x] Sebagian terbukti | fresh clone lulus semua; smoke staging menunggu perangkat |
+| Fase 7 Integration test | [x] Sebagian terbukti | fresh clone lulus semua (kini termasuk burst + monitoring); smoke staging menunggu perangkat |
 | Fase 8 Smoke lapangan + restore drill | [ ] Menunggu perangkat | butuh perangkat + sandbox provider nyata |
 | Image & deploy | [x] Selesai tahap lanjutan | Dockerfile/Alpine/compose/LICENSE/2 .rsc |
-| CI workflow | [x] Disiapkan / [ ] Ditahan push | scope `workflow` ditolak integrasi; tambahkan manual |
+| CI workflow | [x] Ada di main | commit `74a1c91` (tambah manual via web); run build pertama menunggu trigger |
 
 ## 1. File backup (status nyata)
 
 | File | Isi | Status |
 | --- | --- | --- |
-| `Billas-Go-full-source.zip` | Seluruh file proyek | Buat ulang dari repo bila perlu (repo = sumber kebenaran) |
+| `Billas-Go-full-source.zip` | Seluruh file proyek: `cmd/`, `internal/` (12 paket), `docker/`, `deploy/`, `.github/`, `docs/`, `LICENSE`, 12 file test | Dibuat ulang 26 Desember 2026 dari `main` `e32ee21` + dokumen rencana terconteng |
 | `docs/STATUS-IMPLEMENTASI.md` | Bab 22 tercentang + bukti test | Ada di repo |
 | `BACKUP-PLAN-GitHub-Universal.md` | Dokumen ini | Ada di repo |
-| `build-push.yml` | Workflow CI siap tambah manual | Ada di download sesi chat + workspace `billas/.github/workflows/` |
+| `build-push.yml` | Workflow CI | SUDAH di repo `.github/workflows/build-push.yml` (commit `74a1c91`); salinan masih ada di download sesi chat |
 | `PROMPT-LANJUTAN-Universal.txt` | Prompt sesi baru | Belum diedit — menunggu permintaan pemilik |
 
 ## PLAN yang dipilih — push langsung via integrasi GitHub
 
-Selesai untuk seluruh 8 commit. Push berikutnya (fase pengerasan/spike) tetap
-per lapisan, tanpa force push, di atas commit terakhir `main`.
+Selesai untuk seluruh 8 commit (+ kelengkapan test `e32ee21`). Push berikutnya (fase
+pengerasan/spike) tetap per lapisan, tanpa force push, di atas commit terakhir `main`.
 
 ## PLAN A — Push otomatis via token PAT (fallback, template universal)
 
@@ -139,7 +140,7 @@ git push origin main
 
 Autentikasi: token PAT (bukan password akun), atau `gh auth login`.
 
-## Checklist keamanan & kebersihan repo (25 Desember 2026, setelah tahap lanjutan)
+## Checklist keamanan & kebersihan repo (diperbarui 26 Desember 2026)
 
 - [x] Tidak ada file rahasia ter-upload — hanya `.env.example` (Bab 10, tanpa nilai nyata); `.env` tidak pernah masuk repo
 - [x] `.gitignore` ada di root
@@ -148,20 +149,20 @@ Autentikasi: token PAT (bukan password akun), atau `gh auth login`.
 - [x] `LICENSE` MIT
 - [x] Tidak ada token PAT dipakai/disimpan — push lewat integrasi GitHub sesi
 - [x] Contoh `.rsc` tanpa secret produksi (`deploy/mikrotik/`)
-- [ ] CI workflow — disiapkan, ditambahkan manual (scope `workflow`)
+- [x] CI workflow ada di `main` (`.github/workflows/build-push.yml`, commit `74a1c91`, tambah manual via web)
 - [ ] Tag `v1.0.0` setelah CI terpasang → build GHCR pertama
 
-## Checklist cepat eksekusi (diperbarui 25 Desember 2026)
+## Checklist cepat eksekusi (diperbarui 26 Desember 2026)
 
 | Langkah | Status |
 | --- | --- |
-| Tes proyek lulus | [x] fresh clone `go build/vet/test ./...` lulus semua |
+| Tes proyek lulus | [x] fresh clone `go build/vet/test ./...` lulus semua (kini termasuk burst + monitoring) |
 | `PROMPT-LANJUTAN-Universal.txt` sudah dibuat | [ ] menunggu permintaan pemilik di chat terakhir |
-| Repo target ada dan kondisinya diketahui | [x] `main` @ `a395768`, seluruh 8 commit sequence selesai |
+| Repo target ada dan kondisinya diketahui | [x] `main` @ `e32ee21` — tahap 1 + tahap lanjutan + kelengkapan test |
 | Plan dipilih (A / B / C / D) | [x] push via integrasi GitHub sesi |
-| Push/upload sukses | [x] tahap 1 + tahap lanjutan + docs ter-push |
+| Push/upload sukses | [x] tahap 1 + tahap lanjutan + docs + file test ter-push |
 | Token dihapus (khusus plan A) | [x] tidak ada token PAT dipakai/disimpan |
-| Repo terverifikasi | [x] via API + fresh clone build/test, 25 Desember 2026 |
+| Repo terverifikasi | [x] via API + fresh clone build/vet/test lulus, 26 Desember 2026 |
 
 ## Catatan penting
 
