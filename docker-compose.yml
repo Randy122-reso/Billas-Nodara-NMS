@@ -1,0 +1,40 @@
+# Billas Go v1.0 — 2 service produksi (Bab 7): app + cloudflared.
+# Token tunnel dibaca dari .env yang sama (CLOUDFLARE_TUNNEL_TOKEN),
+# tidak pernah masuk image.
+services:
+  billas:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile
+    image: billas-go:local
+    restart: unless-stopped
+    env_file:
+      - .env
+    volumes:
+      - ./data:/data
+    ports:
+      - "8080:8080"
+    healthcheck:
+      test: ["CMD", "/billas", "healthcheck"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+  billas-cloudflared:
+    image: cloudflare/cloudflared:latest
+    restart: unless-stopped
+    command: tunnel --no-autoupdate run
+    environment:
+      - TUNNEL_TOKEN=${CLOUDFLARE_TUNNEL_TOKEN}
+    depends_on:
+      - billas
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
