@@ -15,14 +15,14 @@ import (
 
 // Env menyimpan seluruh konfigurasi v1.0 tahap 1 (inti uang + UI + handler).
 type Env struct {
-	AppEnv                   string // development | production
-	AppDebug                 bool
-	AppURL                   string
-	ListenAddr               string
-	DBPath                   string
-	LogLevel                 string
-	AutoMigrate              bool
-	WorkerEnabled            bool
+	AppEnv        string // development | production
+	AppDebug      bool
+	AppURL        string
+	ListenAddr    string
+	DBPath        string
+	LogLevel      string
+	AutoMigrate   bool
+	WorkerEnabled bool
 
 	SessionSecret []byte
 	EncryptionKey []byte
@@ -57,10 +57,10 @@ type Env struct {
 	PaymentDefaultGateway string
 	PaymentFallbackChain  []string
 
-	TripayMode              string
-	TripayAPIKey            string
-	TripayPrivateKey        string
-	TripayMerchantCode      string
+	TripayMode         string
+	TripayAPIKey       string
+	TripayPrivateKey   string
+	TripayMerchantCode string
 
 	MidtransMode            string
 	MidtransServerKey       string
