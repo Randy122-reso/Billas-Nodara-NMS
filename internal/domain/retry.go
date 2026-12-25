@@ -33,14 +33,14 @@ type PaymentAccountService struct{ Core }
 
 // PaymentAccount baris customer_payment_accounts.
 type PaymentAccount struct {
-	ID           int64
-	CustomerID   int64
-	Provider     string
-	AccountType  string
-	AccountRef   sql.NullString
+	ID            int64
+	CustomerID    int64
+	Provider      string
+	AccountType   string
+	AccountRef    sql.NullString
 	AccountNumber sql.NullString
-	QRString     sql.NullString
-	Status       string
+	QRString      sql.NullString
+	Status        string
 }
 
 // GetOrCreate idempotent: 2 panggilan, 1 baris (12.5 #3).
@@ -233,8 +233,7 @@ func (s *PaymentAccountService) createPrepaidPaidInvoice(ctx context.Context, tx
 }
 
 // RetryService antrean push MikroTik (alur retry Bab 6, 12.4/8.3).
-// Tahap 1: enqueue, claim atomik, backoff, dead. Eksekusi perangkat nyata
-// menyusul di tahap integrasi rosapi.
+// Eksekusi perangkat nyata lewat MikrotikService (internal/rosapi).
 type RetryService struct{ Core }
 
 // enqueueTx menambah job ke retry_queue dalam transaksi bisnis yang sama.
@@ -261,29 +260,28 @@ func (s *RetryService) enqueueTx(ctx context.Context, tx *sql.Tx, jobType string
 
 // ClaimDue mengklaim job jatuh tempo secara atomik (update bersyarat dalam
 // transaksi, bukan select-then-update terpisah — kontrak 11.4).
-func (s *RetryService) ClaimDue(ctx context.Context) (int64, string, string, error) {
-	var id int64
-	var payload string
-	err := s.DB.Write.QueryRowContext(ctx, `SELECT id, payload_json FROM retry_queue
+func (s *RetryService) ClaimDue(ctx context.Context) (id int64, jobType, payload string, routerID int64, err error) {
+	var rid sql.NullInt64
+	err = s.DB.Write.QueryRowContext(ctx, `SELECT id, payload_json, job_type, router_id FROM retry_queue
 		WHERE status='pending' AND next_attempt_at <= ? ORDER BY id LIMIT 1`,
-		support.NowStr()).Scan(&id, &payload)
+		support.NowStr()).Scan(&id, &payload, &jobType, &rid)
 	if errors.Is(err, sql.ErrNoRows) {
-		return 0, "", "", nil
+		return 0, "", "", 0, nil
 	}
 	if err != nil {
-		return 0, "", "", err
+		return 0, "", "", 0, err
 	}
 	res, err := s.DB.Write.ExecContext(ctx, `UPDATE retry_queue
 		SET status='running', attempts=attempts+1, locked_at=?, updated_at=?
 		WHERE id=? AND status='pending'`,
 		support.NowStr(), support.NowStr(), id)
 	if err != nil {
-		return 0, "", "", err
+		return 0, "", "", 0, err
 	}
 	if n, _ := res.RowsAffected(); n == 0 {
-		return 0, "", "", nil // sudah diambil worker lain
+		return 0, "", "", 0, nil // sudah diambil worker lain
 	}
-	return id, payload, "", nil
+	return id, jobType, payload, rid.Int64, nil
 }
 
 // FinishJob menutup job: succeeded, atau failed dengan backoff,
@@ -330,19 +328,16 @@ func (s *RetryService) CountFailed(ctx context.Context) (int64, error) {
 	return n, err
 }
 
-// WorkerLoop menjalankan 1 siklus worker: klaim dan proses job.
-// Tahap 1: semua job jenis perangkat RouterOS ditandai gagal sementara
-// dengan pesan yang jelas sampai internal/rosapi tersedia di tahap integrasi
-// (urutan bangun Bab 19: inti uang dulu, integrasi perangkat kemudian).
+// WorkerLoop menjalankan 1 siklus worker: klaim job dan eksekusi ke perangkat
+// lewat MikrotikService (internal/rosapi, peta job-perintah Bab 8.3).
 func (s *RetryService) WorkerLoop(ctx context.Context, maxItems int) (processed int, err error) {
 	for i := 0; i < maxItems; i++ {
-		id, _, _, err := s.ClaimDue(ctx)
+		id, jobType, payload, routerID, err := s.ClaimDue(ctx)
 		if err != nil || id == 0 {
 			return i, err
 		}
-		// Belum ada eksekutor perangkat di tahap ini.
-		finishErr := s.FinishJob(ctx, id, errors.New("eksekutor perangkat RouterOS belum tersedia (tahap integrasi rosapi)"))
-		if finishErr != nil {
+		execErr := s.S.Mikrotik.Execute(ctx, jobType, routerID, payload)
+		if finishErr := s.FinishJob(ctx, id, execErr); finishErr != nil {
 			return i, finishErr
 		}
 	}
