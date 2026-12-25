@@ -1,5 +1,3 @@
-// Package domain berisi seluruh logika bisnis Billas (kontrak Bab 9:
-// handler tipis, logika di domain; domain tidak mengimpor httpapi).
 package domain
 
 import (
@@ -43,6 +41,8 @@ type Service struct {
 	Routers      *RouterService
 	Mikrotik     *MikrotikService
 	Burst        *BurstService
+	Simulator    *SimulatorService
+	APITester    *APITesterService
 }
 
 // NewService menyusun semua service domain di atas 1 Core.
@@ -70,6 +70,8 @@ func NewService(db *store.DB, env *config.Env) *Service {
 	s.Routers = &RouterService{c2}
 	s.Mikrotik = &MikrotikService{c2}
 	s.Burst = &BurstService{c2}
+	s.Simulator = &SimulatorService{c2}
+	s.APITester = &APITesterService{c2}
 	return s
 }
 
@@ -77,7 +79,7 @@ func NewService(db *store.DB, env *config.Env) *Service {
 // Audit (Lampiran A.3: hanya nama aksi tertutup yang boleh ditulis)
 // -----------------------------------------------------------------------------
 
-// Nama aksi audit v1.0 tahap 1 + Modul 9. Menambah nama wajib lewat perubahan dokumen.
+// Nama aksi audit v1.0 (tahap 1 + Modul 9 + Modul 6/7).
 const (
 	ActAdminLogin           = "admin.login"
 	ActAdminLogout          = "admin.logout"
