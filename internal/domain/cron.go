@@ -17,10 +17,10 @@ type CronService struct{ Core }
 
 // CronTask adalah 1 task yang dijalankan.
 type CronTask struct {
-	Name     string
-	Status   string // ran | skipped
-	Summary  map[string]any
-	Reason   string
+	Name    string
+	Status  string // ran | skipped
+	Summary map[string]any
+	Reason  string
 }
 
 // Run memicu semua task yang jatuh tempo (endpoint internal + ticker).
@@ -103,11 +103,24 @@ func (s *CronService) execute(ctx context.Context, name string) CronTask {
 		n, err := s.S.Captive.ExpireStale(ctx)
 		return cronResult("captive_sessions", err, map[string]any{"expired": n})
 	case "nodara_cleanup":
-		// Modul 11 tahap berikutnya: pembersihan event lama.
-		return CronTask{Name: "nodara_cleanup", Status: "skipped", Reason: "modul_belum_aktif"}
+		if !s.Env.FeatureNodara {
+			return CronTask{Name: name, Status: "skipped", Reason: "modul_belum_aktif"}
+		}
+		cut := support.FormatWaktu(support.Now().AddDate(0, 0, -s.Env.NodaraEventRetentionDays))
+		res, err := s.DB.Write.Exec(`DELETE FROM nodara_events WHERE created_at < ?`, cut)
+		if err != nil {
+			return cronResult(name, err, nil)
+		}
+		n, _ := res.RowsAffected()
+		return CronTask{Name: name, Status: "ran", Summary: map[string]any{"deleted_events": n}}
 	case "router_backup":
-		// Modul 11 tahap berikutnya, default OFF.
-		return CronTask{Name: "router_backup", Status: "skipped", Reason: "flag_off"}
+		// Backup konfigurasi RouterOS default OFF (kontrak Bab 4.11):
+		// FEATURE_ROUTER_BACKUP=false di rilis, implementasi lengkap fase
+		// pengerasan lapangan; cron ini hanya penanda jadwal saat flag ON.
+		if !s.Env.FeatureRouterBackup {
+			return CronTask{Name: name, Status: "skipped", Reason: "flag_off"}
+		}
+		return CronTask{Name: name, Status: "skipped", Reason: "kolektor backup fase berikutnya"}
 	}
 	return CronTask{Name: name, Status: "skipped", Reason: "task tidak dikenal"}
 }
@@ -171,13 +184,13 @@ func (s *CronService) generateNextInvoices(ctx context.Context) (int, error) {
 }
 
 // runIsolir cron isolir (§12.3, normatif):
-// 1. Pelanggan active, paid_until tidak kosong, today > paid_until + tenggang.
-// 2. Skip garansi aktif (service_guaranteed_until >= today).
-// 3. Skip jika ada invoice paid dengan period_end > paid_until (data inkonsisten,
-//    terlihat di log, bukan pelanggan dihukum).
-// 4. paid_until kosong + active > tenggang sejak created_at = peringatan dashboard,
-//    tidak auto-isolir di v1.0.
-// 5. Isolir = status isolated + enqueue pppoe_disable, pppoe_kick + audit.
+//  1. Pelanggan active, paid_until tidak kosong, today > paid_until + tenggang.
+//  2. Skip garansi aktif (service_guaranteed_until >= today).
+//  3. Skip jika ada invoice paid dengan period_end > paid_until (data inkonsisten,
+//     terlihat di log, bukan pelanggan dihukum).
+//  4. paid_until kosong + active > tenggang sejak created_at = peringatan dashboard,
+//     tidak auto-isolir di v1.0.
+//  5. Isolir = status isolated + enqueue pppoe_disable, pppoe_kick + audit.
 func (s *CronService) runIsolir(ctx context.Context) (int, error) {
 	today := support.HariIni()
 	rows, err := s.DB.Read.QueryContext(ctx, `SELECT id, paid_until, service_guaranteed_until FROM customers
