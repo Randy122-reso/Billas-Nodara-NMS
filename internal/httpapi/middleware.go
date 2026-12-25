@@ -4,6 +4,7 @@ import (
 	"context"
 	"crypto/subtle"
 	"fmt"
+	"net"
 	"net/http"
 	"net/url"
 	"strconv"
@@ -117,9 +118,30 @@ func (h *Handler) withIngress(next http.Handler) http.Handler {
 		ctx := r.Context()
 		ctx = context.WithValue(ctx, ctxIngress, ing)
 		ctx = context.WithValue(ctx, ctxClientIP, ip)
-		if ing == IngressZeroTier && !allowZeroTierPath(r.URL.Path) {
-			// Route terlarang dari ingress ZeroTier menjawab 403 (kontrak Bab 13).
-			writeJSONError(w, http.StatusForbidden, "forbidden", "Route ini tidak diizinkan dari jalur ZeroTier")
+		if ing == IngressZeroTier {
+			// Dua pagar Modul 10 (§12.10, D18): flag OFF menjawab 403 tanpa
+			// membuat session walau rule DNAT masih enabled; flag ON hanya
+			// mengizinkan admin, health, dan static.
+			if !h.Env.FeatureZeroTier {
+				writeJSONError(w, http.StatusForbidden, "forbidden", "Jalur ZeroTier OFF (FEATURE_ZEROTIER_REMOTE=false)")
+				return
+			}
+			if !allowZeroTierPath(r.URL.Path) {
+				// Webhook, portal, captive, cron ditolak dari ingress ini.
+				writeJSONError(w, http.StatusForbidden, "forbidden", "Route ini tidak diizinkan dari jalur ZeroTier")
+				return
+			}
+		}
+		// Member ZeroTier lain di subnet host pin tapi di luar allowlist:
+		// ditolak 403 di app layer (D18; produksi juga ditolak DNAT).
+		rawHost, _, serr := net.SplitHostPort(r.RemoteAddr)
+		if serr != nil {
+			rawHost = r.RemoteAddr
+		}
+		if rawIP := net.ParseIP(rawHost); rawIP != nil && h.Env.FeatureZeroTier &&
+			h.Env.ZeroTierRemoteHost != "" && ing != IngressZeroTier &&
+			inZeroTierHostSubnet(rawIP, h.Env) && !sourceInZeroTierAllowlist(rawIP, h.Env) {
+			writeJSONError(w, http.StatusForbidden, "forbidden", "Source ZeroTier tidak ada di allowlist")
 			return
 		}
 		next.ServeHTTP(w, r.WithContext(ctx))
