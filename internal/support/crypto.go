@@ -17,7 +17,7 @@ import (
 // aadBillas adalah AAD tetap AES-256-GCM (kontrak Bab 16).
 const aadBillas = "billas-secret-v1"
 
-// ErrFormatSecret ditolak saat dekripsi format tidak dikenal.
+// ErrFormatSecretFormat ditolak saat dekripsi format tidak dikenal.
 var ErrFormatSecret = errors.New("format secret tidak dikenal")
 
 // Encrypt AES-256-GCM (kontrak Bab 16): hasil "v1:" + base64 standar dari
