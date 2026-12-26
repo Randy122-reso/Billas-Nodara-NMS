@@ -3,6 +3,75 @@
 Semua perubahan penting dicatat di sini. Format mengikuti Keep a Changelog;
 versi produk mengikuti rencana v1.0 (Bab 2).
 
+## [0.4.0] — 2026-12-26 — Audit fresh clone: build diperbaiki, bug keamanan CSRF, 45+ test kontrak Bab 18
+
+Audit ulang fresh clone menemukan build masih gagal dan satu bug keamanan.
+Sesuai aturan Bab 22, temuan dicatat di dokumen status lebih dulu, lalu kode
+mengikuti. 45+ test baru menutup item checklist Bab 18.1/18.2 yang bisa diuji
+in-process; rekonsiliasi tick per item ada di `docs/STATUS-IMPLEMENTASI.md`.
+
+### Fixed
+
+- **Build fresh clone gagal lagi**: method `NodaraService.demoSnapshotData`
+  terdeklarasi dobel (`nodara_engine.go` vs `nodara_demo.go`, sisa commit demo
+  MONITORING_DEMO). Salinan di ujung engine dihapus; `go build ./...` fresh
+  clone kini lulus.
+- **Bug keamanan CSRF**: `csrfOK` tidak pernah membandingkan token yang
+  dikirim — setiap nilai `_csrf` asing non-kosong lolos karena yang
+  dibandingkan hanya hash turunan token session vs hash tersimpan (selalu
+  sama). Kini hash SHA-256 token yang DIKIRIM dibandingkan hash tersimpan di
+  session, constant-time (kontrak 16.4). Ditemukan oleh regresi baru
+  `TestCSRFTokenSalahDitolak`.
+- **Ambang Rx tidak konsisten**: walk OLT masih membaca env langsung walau
+  engine sudah DB-first. `rxThresholds` (settings menang, fallback env) kini
+  dipakai di `applyWalk` — item "ambang settings menggeser env sesudah
+  diubah" terpenuhi di kedua jalur (`TestAmbangRxSettingsMenggeserEnv`).
+- Komentar "Test koneksi SNMP" dipindah ke atas fungsi `Test`.
+
+### Added — test kontrak Bab 18.1/18.2 (in-process)
+
+- `internal/support`: tabel periode §12.3 kabisat/Februari/anchor akhir bulan;
+  AES-256-GCM nonce acak (dua ciphertext beda) + format rusak ditolak;
+  `RandomHex`; lokasi Jakarta.
+- `internal/store`: `migrate` idempotent 3x di database berisi data uji
+  (`user_version=2`, seed settings utuh).
+- `internal/burst`: peringatan semua 6 kode §12.9; snippet kosong +
+  `missing_fields` untuk PPP statis/DHCP/queue tanpa field wajib.
+- `internal/domain`: alokasi saldo §12.4 penuh (bayar kurang jadi saldo, bayar
+  pas, prepaid maks 12 periode, sisa tetap saldo, tidak negatif, audit
+  kredit/debit tercatat); isolir cron skip garansi + paid_until kosong tidak
+  auto-isolir + lewat tenggang terisolir dengan retry_queue terisi; password
+  voucher tanpa 0O1lI dari crypto/rand; CSV formula injection; mesin status
+  (eligible 0 abu, 1/10 kuning, burst serentak vs bertahap, kepastian ONU
+  seri); captive token HMAC salah/expired/status salah/SSID asing; signature
+  5 provider (fixture lulus, salah ditolak, nominal desimal ditolak); demo
+  MONITORING_DEMO tidak menulis database; proteksi node (beranak/berisi
+  pelanggan/siklus induk/assign massal beda router menolak seluruhnya); API
+  tester URL absolut + query asing ditolak whitelist; korelasi MAC dobel +
+  1 customer 1 ONU; ambang Rx settings menggeser env di walk; batas preset
+  BurstCalc; backup direstore ke database baru utuh; cron 2 pemicu tidak
+  dobel via `job_state`; denominator snapshot (isolir/garansi/ikut_hitung/
+  secret disable/missed 2/belum assign); import CSV pratinjau tanpa menulis
+  dan apply hanya baris valid; outbox dedup episode + cooldown D29; SSE hub
+  delta + batas total/per-session.
+- `internal/httpapi`: CSRF salah 403; rate limit login 429; session
+  kedaluwarsa ditolak + dibersihkan; HSTS per-ingress (publik ada, LAN dan
+  ZeroTier HTTP tidak); route terlarang ZeroTier; flag apply OFF menjawab 403
+  untuk apply/restore sementara kalkulator tetap jalan.
+- `internal/monitoring`: label profil SNMP jujur (builtin belum
+  terverifikasi, custom selalu belum terverifikasi).
+- `internal/domain/nodara_collectors_test.go`: reset state OLT global antar
+  test (`resetOLTStateFor`) supaya gating sampel Rx tidak bocor.
+
+### Verified
+
+- Fresh clone: `go build ./...`, `go vet ./...`, `go test ./...` lulus semua
+  paket ber-test (8 paket); `gofmt -l` kosong.
+- Smoke CLI: `migrate` idempotent 2x, `admin-create`, `restore-check`, dan
+  guard `MONITORING_DEMO=true` + `FEATURE_ONU_REBOOT=true` ditolak boot.
+- Grep output test: 0 kecocokan fixture secret (gateway, session, community
+  SNMP, password backup, signature lisensi).
+
 ## [0.3.0] — 2026-12-26 — Pengerasan Modul 11: telemetri, OLT/ONU, endpoint, backup, lisensi, role
 
 Repo sebelumnya tidak bisa dikompilasi (deklarasi `NodaraService` dobel dan 5
