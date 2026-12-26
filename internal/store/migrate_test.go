@@ -31,8 +31,8 @@ func TestMigrateIdempotentDenganData(t *testing.T) {
 	// Data uji ditulis setelah migrate pertama.
 	now := support.NowStr()
 	res, err := db.Write.Exec(`INSERT INTO customers
-                (customer_code, full_name, status, created_at, updated_at)
-                VALUES('UJI-IDEM','Pelanggan Idempoten','active',?,?)`, now, now)
+		(customer_code, full_name, status, created_at, updated_at)
+		VALUES('UJI-IDEM','Pelanggan Idempoten','active',?,?)`, now, now)
 	if err != nil {
 		t.Fatalf("insert customer: %v", err)
 	}
