@@ -17,10 +17,8 @@ const (
 	ActNodaraSecretLinked = "nodara.secret_linked"
 )
 
-// NodaraService Modul 11: presence polling adaptif, diff tulis hanya perubahan,
-// sinkron secret 600 detik, belum termap, event (kontrak §12.11).
-// Kolektor hanya membaca; tidak menulis uang.
-type NodaraService struct{ Core }
+// NodaraService dideklarasikan di nodara_engine.go (Core + cache snapshot).
+// File ini hanya menampung metode polling presence dan sinkron secret.
 
 // memPresence state memori per router+username untuk diff (batas kontrak).
 type memPresence struct {
@@ -36,6 +34,9 @@ var (
 	nodaraFailMu sync.Mutex
 	nodaraFail   = map[int64]int{}       // router_id -> kegagalan beruntun
 	nodaraLastOK = map[int64]time.Time{} // last success per router (throttle 1/menit)
+	// nodaraOfflineAt menyimpan waktu offline per customer untuk mesin burst
+	// dan kepastian offline pada engine; dihapus saat customer online lagi.
+	nodaraOfflineAt = map[int64]time.Time{}
 )
 
 func memKey(username string) string { return strings.ToLower(username) }
@@ -163,6 +164,7 @@ func (s *NodaraService) diffSessions(ctx context.Context, routerID int64, sessio
 		p := prev[memKey(mr.name)]
 		wasOnline := p != nil && p.online
 		if !wasOnline {
+			nodaraOfflineAt[mr.custID] = time.Time{} // reset penanda offline
 			if _, err := tx.ExecContext(ctx, `INSERT INTO pppoe_presence
 				(customer_id,router_id,online,session_count,ip_address,caller_id,uptime_sec,last_online_at,updated_at)
 				VALUES(?,?,?,?,?,?,?,?,?)
@@ -200,6 +202,7 @@ func (s *NodaraService) diffSessions(ctx context.Context, routerID int64, sessio
 				last_offline_at=?, updated_at=? WHERE customer_id=?`, now, now, custID); err != nil {
 				return
 			}
+			nodaraOfflineAt[custID] = time.Now()
 			_, _ = tx.ExecContext(ctx, `INSERT INTO nodara_events (router_id, customer_id, jenis, severity, pesan, created_at)
 				VALUES(?,?,?,?,?,?)`, routerID, custID, "customer_offline", "info",
 				"PPPoE offline (tidak ada sesi aktif)", now)
@@ -260,9 +263,9 @@ func (s *NodaraService) syncSecrets(ctx context.Context, routerID int64, secrets
 		return err
 	}
 	type missRow struct {
-		id       int64
-		name     string
-		n        int64
+		id   int64
+		name string
+		n    int64
 	}
 	var missing []missRow
 	for rows.Next() {
@@ -335,4 +338,30 @@ func boolInt(b bool) int {
 		return 1
 	}
 	return 0
+}
+
+// PeekSessions baca sesi aktif 1 router tanpa menulis presence (CLI).
+func (s *NodaraService) PeekSessions(ctx context.Context, routerID int64) ([]monitoring.ActiveSession, error) {
+	r, err := s.S.Routers.Get(ctx, routerID)
+	if err != nil {
+		return nil, err
+	}
+	cl, err := s.restClient(ctx, *r)
+	if err != nil {
+		return nil, err
+	}
+	return cl.ListActiveSessions(ctx)
+}
+
+// PeekSecrets baca secret 1 router tanpa menulis customers (CLI).
+func (s *NodaraService) PeekSecrets(ctx context.Context, routerID int64) ([]monitoring.PPPSecret, error) {
+	r, err := s.S.Routers.Get(ctx, routerID)
+	if err != nil {
+		return nil, err
+	}
+	cl, err := s.restClient(ctx, *r)
+	if err != nil {
+		return nil, err
+	}
+	return cl.ListSecrets(ctx)
 }
