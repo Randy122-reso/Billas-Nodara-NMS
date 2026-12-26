@@ -5,6 +5,7 @@ import (
 	"database/sql"
 	"encoding/json"
 	"fmt"
+	"strconv"
 	"strings"
 	"sync"
 	"time"
@@ -345,6 +346,26 @@ func (s *OLTService) snmp() oltSNMP {
 	}
 }
 
+// rxThresholds ambang Rx lemah/LOS: settings menang lalu env (kontrak
+// 12.11; dipakai engine dan walk OLT supaya ubah settings konsisten).
+func (s *OLTService) rxThresholds(ctx context.Context) (warnDbm, losDbm int) {
+	warnDbm, losDbm = s.Env.ONURxWarnDBM, s.Env.ONURxLOSDBM
+	if s.S == nil || s.S.Settings == nil {
+		return
+	}
+	if v, err := s.S.Settings.Get(ctx, "monitoring.rx_warn_dbm"); err == nil {
+		if n, perr := strconv.Atoi(strings.TrimSpace(v)); perr == nil {
+			warnDbm = n
+		}
+	}
+	if v, err := s.S.Settings.Get(ctx, "monitoring.rx_los_dbm"); err == nil {
+		if n, perr := strconv.Atoi(strings.TrimSpace(v)); perr == nil {
+			losDbm = n
+		}
+	}
+	return
+}
+
 // Test koneksi SNMP sysInfo (admin-only, teraudit di handler).
 func (s *OLTService) Test(ctx context.Context, id int64) (monitoring.SysInfo, error) {
 	o, err := s.Get(ctx, id)
@@ -526,6 +547,9 @@ func (s *OLTService) applyWalk(ctx context.Context, o *OLT, readings []monitorin
 	rows.Close()
 
 	now := support.NowStr()
+	// Ambang Rx mengikuti settings (menang) lalu env, sama dengan engine
+	// (kontrak §12.11: ubah ambang di settings menggeser penilaian Rx).
+	warnDbm, losDbm := s.rxThresholds(ctx)
 	tx, err := s.DB.Write.Begin()
 	if err != nil {
 		return err
@@ -546,7 +570,7 @@ func (s *OLTService) applyWalk(ctx context.Context, o *OLT, readings []monitorin
 		}
 		rxState := "unknown"
 		if rd.RxDbmX10 != nil {
-			rxState = RxStateFromDBM(*rd.RxDbmX10, s.Env.ONURxWarnDBM, s.Env.ONURxLOSDBM)
+			rxState = RxStateFromDBM(*rd.RxDbmX10, warnDbm, losDbm)
 		}
 		if p := prevRows[idx]; p == nil {
 			// ONU baru.
