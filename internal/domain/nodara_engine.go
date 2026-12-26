@@ -149,8 +149,8 @@ func (s *NodaraService) insertEvent(ctx context.Context, routerID, nodeID, custo
 	}
 	now := support.NowStr()
 	res, err := s.DB.Write.ExecContext(ctx, `INSERT INTO nodara_events
-		(router_id,node_id,customer_id,olt_id,onu_id,endpoint_id,jenis,severity,pesan,terdampak,total,episode_key,created_at)
-		VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)`,
+                (router_id,node_id,customer_id,olt_id,onu_id,endpoint_id,jenis,severity,pesan,terdampak,total,episode_key,created_at)
+                VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)`,
 		nullID(routerID), nullID(nodeID), nullID(customerID), nullID(oltID), nullID(onuID), nullID(endpointID),
 		jenis, severity, pesan, terdampak, total, episodeKey, now)
 	if err != nil {
@@ -190,8 +190,8 @@ func (s *NodaraService) RefreshEngine(ctx context.Context) {
 		perawatan              bool
 	}
 	rows, err := s.DB.Read.QueryContext(ctx, `SELECT n.id, n.router_id, COALESCE(n.parent_id,0), n.type, n.nama,
-		COALESCE(n.kode_tampil,''), COALESCE(n.wilayah,''), n.lat, n.lng
-		FROM network_nodes n WHERE n.deleted_at IS NULL ORDER BY n.id`)
+                COALESCE(n.kode_tampil,''), COALESCE(n.wilayah,''), n.lat, n.lng
+                FROM network_nodes n WHERE n.deleted_at IS NULL ORDER BY n.id`)
 	if err != nil {
 		return
 	}
@@ -223,8 +223,8 @@ func (s *NodaraService) RefreshEngine(ctx context.Context) {
 	// State lama.
 	oldStates := map[int64]nodeStateRow{}
 	srows, err := s.DB.Read.QueryContext(ctx, `SELECT node_id, status, eligible, online, offline, persen_offline,
-		burst, certainty, onu_offline_eligible, onu_online_eligible, onu_unknown_eligible,
-		candidate_since, down_since, episode_key FROM node_status_state`)
+                burst, certainty, onu_offline_eligible, onu_online_eligible, onu_unknown_eligible,
+                candidate_since, down_since, episode_key FROM node_status_state`)
 	if err == nil {
 		for srows.Next() {
 			var st nodeStateRow
@@ -251,7 +251,7 @@ func (s *NodaraService) RefreshEngine(ctx context.Context) {
 	nowStr := support.FormatWaktu(now)
 	maintNodes := map[int64]bool{}
 	mrows, err := s.DB.Read.QueryContext(ctx, `SELECT node_id FROM maintenance_windows
-		WHERE node_id IS NOT NULL AND mulai_at <= ? AND selesai_at > ?`, nowStr, nowStr)
+                WHERE node_id IS NOT NULL AND mulai_at <= ? AND selesai_at > ?`, nowStr, nowStr)
 	if err == nil {
 		for mrows.Next() {
 			var id int64
@@ -315,8 +315,8 @@ func (s *NodaraService) RefreshEngine(ctx context.Context) {
 	}
 	onuByCust := map[int64]onuLink{}
 	orows, err := s.DB.Read.QueryContext(ctx, `SELECT o.customer_id, o.id, o.status, o.rx_state, o.rx_dbm_x10, o.olt_id
-		FROM onu_devices o JOIN olts l ON l.id=o.olt_id
-		WHERE o.customer_id IS NOT NULL AND l.deleted_at IS NULL`)
+                FROM onu_devices o JOIN olts l ON l.id=o.olt_id
+                WHERE o.customer_id IS NOT NULL AND l.deleted_at IS NULL`)
 	if err == nil {
 		for orows.Next() {
 			var cid, oid, oltID int64
@@ -348,8 +348,8 @@ func (s *NodaraService) RefreshEngine(ctx context.Context) {
 		onu                 *onuLink
 	}
 	crows, err := s.DB.Read.QueryContext(ctx, `SELECT id, full_name, status, COALESCE(odp_id,0), COALESCE(router_id,0),
-		ikut_hitung, secret_enabled, secret_missed_syncs, service_guaranteed_until FROM customers
-		WHERE status IN ('active','isolated')`)
+                ikut_hitung, secret_enabled, secret_missed_syncs, service_guaranteed_until FROM customers
+                WHERE status IN ('active','isolated')`)
 	if err != nil {
 		s.InvalidateSnapshot()
 		return
@@ -558,7 +558,6 @@ func (s *NodaraService) RefreshEngine(ctx context.Context) {
 				oldEp := old.episodeKey
 				newState.episodeKey = ""
 				newState.downSince = sql.NullString{}
-				newState.candidateSince = sql.NullString{}
 				pesan := fmt.Sprintf("Node %s (%s) pulih: %d dari %d pelanggan offline (%d%%)",
 					n.Nama, n.Kode, a.offline, a.eligible, ns.PersenOffline)
 				evID := s.insertEvent(ctx, n.RouterID, id, 0, 0, 0, 0, "node_pulih", "info", pesan, a.offline, a.eligible, oldEp)
@@ -603,16 +602,16 @@ func (s *NodaraService) writeNodeStateIfChanged(ctx context.Context, hasOld bool
 	}
 	now := support.NowStr()
 	_, _ = s.DB.Write.ExecContext(ctx, `INSERT INTO node_status_state
-		(node_id,status,eligible,online,offline,persen_offline,burst,certainty,
-		 onu_offline_eligible,onu_online_eligible,onu_unknown_eligible,
-		 candidate_since,down_since,episode_key,updated_at)
-		VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)
-		ON CONFLICT(node_id) DO UPDATE SET status=excluded.status, eligible=excluded.eligible,
-		 online=excluded.online, offline=excluded.offline, persen_offline=excluded.persen_offline,
-		 burst=excluded.burst, certainty=excluded.certainty,
-		 onu_offline_eligible=excluded.onu_offline_eligible, onu_online_eligible=excluded.onu_online_eligible,
-		 onu_unknown_eligible=excluded.onu_unknown_eligible, candidate_since=excluded.candidate_since,
-		 down_since=excluded.down_since, episode_key=excluded.episode_key, updated_at=excluded.updated_at`,
+                (node_id,status,eligible,online,offline,persen_offline,burst,certainty,
+                 onu_offline_eligible,onu_online_eligible,onu_unknown_eligible,
+                 candidate_since,down_since,episode_key,updated_at)
+                VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)
+                ON CONFLICT(node_id) DO UPDATE SET status=excluded.status, eligible=excluded.eligible,
+                 online=excluded.online, offline=excluded.offline, persen_offline=excluded.persen_offline,
+                 burst=excluded.burst, certainty=excluded.certainty,
+                 onu_offline_eligible=excluded.onu_offline_eligible, onu_online_eligible=excluded.onu_online_eligible,
+                 onu_unknown_eligible=excluded.onu_unknown_eligible, candidate_since=excluded.candidate_since,
+                 down_since=excluded.down_since, episode_key=excluded.episode_key, updated_at=excluded.updated_at`,
 		nw.nodeID, nw.status, nw.eligible, nw.online, nw.offline, nw.persen, boolInt(nw.burst), nw.certainty,
 		nw.onuOff, nw.onuOn, nw.onuUnknown, nw.candidateSince, nw.downSince, nw.episodeKey, now)
 }
@@ -769,13 +768,13 @@ func (s *NodaraService) SnapshotData(ctx context.Context) *NodaraSnapshot {
 
 	// Nodes.
 	nrows, err := s.DB.Read.QueryContext(ctx, `SELECT n.id, n.type, n.parent_id, n.nama, COALESCE(n.kode_tampil,''),
-		COALESCE(n.wilayah,''), n.lat, n.lng, COALESCE(st.status,'abu'), COALESCE(st.eligible,0),
-		COALESCE(st.online,0), COALESCE(st.offline,0), COALESCE(st.persen_offline,0), COALESCE(st.burst,0),
-		COALESCE(st.certainty,'dugaan'), COALESCE(st.onu_offline_eligible,0),
-		COALESCE(st.onu_online_eligible,0), COALESCE(st.onu_unknown_eligible,0),
-		COALESCE(st.candidate_since,''), COALESCE(n.router_id,0)
-		FROM network_nodes n LEFT JOIN node_status_state st ON st.node_id=n.id
-		WHERE n.deleted_at IS NULL ORDER BY n.type, n.id`)
+                COALESCE(n.wilayah,''), n.lat, n.lng, COALESCE(st.status,'abu'), COALESCE(st.eligible,0),
+                COALESCE(st.online,0), COALESCE(st.offline,0), COALESCE(st.persen_offline,0), COALESCE(st.burst,0),
+                COALESCE(st.certainty,'dugaan'), COALESCE(st.onu_offline_eligible,0),
+                COALESCE(st.onu_online_eligible,0), COALESCE(st.onu_unknown_eligible,0),
+                COALESCE(st.candidate_since,''), COALESCE(n.router_id,0)
+                FROM network_nodes n LEFT JOIN node_status_state st ON st.node_id=n.id
+                WHERE n.deleted_at IS NULL ORDER BY n.type, n.id`)
 	if err == nil {
 		nowStr := support.FormatWaktu(now)
 		perawatan := s.maintenanceNodeSet(ctx, nowStr)
@@ -827,15 +826,15 @@ func (s *NodaraService) SnapshotData(ctx context.Context) *NodaraSnapshot {
 		return err == nil && !support.HariIni().After(support.TimeDay(g).Time())
 	}
 	crows, err := s.DB.Read.QueryContext(ctx, `SELECT c.id, c.full_name, COALESCE(c.pppoe_username,''), c.odp_id, c.router_id,
-		COALESCE(c.wilayah,''), c.lat, c.lng, c.status, c.service_guaranteed_until,
-		COALESCE(p.online,0), COALESCE(p.session_count,0), c.ikut_hitung, c.secret_enabled,
-		c.secret_missed_syncs, COALESCE(c.monitor_label,''), c.pppoe_username,
-		o.id, COALESCE(o.status,''), COALESCE(o.rx_state,''), o.rx_dbm_x10, o.olt_id, l.router_id
-		FROM customers c
-		LEFT JOIN pppoe_presence p ON p.customer_id=c.id
-		LEFT JOIN onu_devices o ON o.customer_id=c.id
-		LEFT JOIN olts l ON l.id=o.olt_id AND l.deleted_at IS NULL
-		WHERE c.status IN ('active','isolated') ORDER BY c.id`)
+                COALESCE(c.wilayah,''), c.lat, c.lng, c.status, c.service_guaranteed_until,
+                COALESCE(p.online,0), COALESCE(p.session_count,0), c.ikut_hitung, c.secret_enabled,
+                c.secret_missed_syncs, COALESCE(c.monitor_label,''), c.pppoe_username,
+                o.id, COALESCE(o.status,''), COALESCE(o.rx_state,''), o.rx_dbm_x10, o.olt_id, l.router_id
+                FROM customers c
+                LEFT JOIN pppoe_presence p ON p.customer_id=c.id
+                LEFT JOIN onu_devices o ON o.customer_id=c.id
+                LEFT JOIN olts l ON l.id=o.olt_id AND l.deleted_at IS NULL
+                WHERE c.status IN ('active','isolated') ORDER BY c.id`)
 	if err == nil {
 		for crows.Next() {
 			var c snapCustomer
@@ -943,10 +942,10 @@ func (s *NodaraService) SnapshotData(ctx context.Context) *NodaraSnapshot {
 
 	// OLTs.
 	orows, err := s.DB.Read.QueryContext(ctx, `SELECT l.id, l.router_id, l.name, l.profile_key, l.last_success_at,
-		COALESCE(l.last_error,''), COALESCE(l.is_active,1),
-		(SELECT COUNT(*) FROM onu_devices o WHERE o.olt_id=l.id),
-		(SELECT COUNT(*) FROM onu_devices o WHERE o.olt_id=l.id AND o.status='online')
-		FROM olts l WHERE l.deleted_at IS NULL ORDER BY l.id`)
+                COALESCE(l.last_error,''), COALESCE(l.is_active,1),
+                (SELECT COUNT(*) FROM onu_devices o WHERE o.olt_id=l.id),
+                (SELECT COUNT(*) FROM onu_devices o WHERE o.olt_id=l.id AND o.status='online')
+                FROM olts l WHERE l.deleted_at IS NULL ORDER BY l.id`)
 	if err == nil {
 		for orows.Next() {
 			var o snapOLT
@@ -985,7 +984,7 @@ func (s *NodaraService) SnapshotData(ctx context.Context) *NodaraSnapshot {
 		epSvc = s.S.Endpoints
 	}
 	erows, err := s.DB.Read.QueryContext(ctx, `SELECT id, router_id, name, ip_address, odp_id, lat, lng,
-		online, latency_ms, COALESCE(label,'') FROM monitored_endpoints WHERE deleted_at IS NULL ORDER BY id`)
+                online, latency_ms, COALESCE(label,'') FROM monitored_endpoints WHERE deleted_at IS NULL ORDER BY id`)
 	if err == nil {
 		for erows.Next() {
 			var e snapEndpoint
@@ -1026,7 +1025,7 @@ func (s *NodaraService) SnapshotData(ctx context.Context) *NodaraSnapshot {
 func (s *NodaraService) maintenanceNodeSet(ctx context.Context, nowStr string) map[int64]bool {
 	out := map[int64]bool{}
 	mrows, err := s.DB.Read.QueryContext(ctx, `SELECT node_id FROM maintenance_windows
-		WHERE node_id IS NOT NULL AND mulai_at <= ? AND selesai_at > ?`, nowStr, nowStr)
+                WHERE node_id IS NOT NULL AND mulai_at <= ? AND selesai_at > ?`, nowStr, nowStr)
 	if err != nil {
 		return out
 	}
@@ -1118,69 +1117,4 @@ func sortedNodeIDs(m map[int64]bool) []int64 {
 	}
 	sort.Slice(out, func(i, j int) bool { return out[i] < out[j] })
 	return out
-}
-
-// demoSnapshotData snapshot sintetis deterministik untuk MONITORING_DEMO=true
-// (hanya non-produksi; production guard menolak boot). Tidak ada penulisan
-// database: presence, event, ONU, endpoint, bw_daily, outbox, dan audit
-// monitoring tetap bersih. Mentitik/assign node tetap dari database biasa.
-func (s *NodaraService) demoSnapshotData(now time.Time) *NodaraSnapshot {
-	// Status bergantian deterministik per menit supaya UI bisa dipandu tanpa
-	// perangkat, tetapi tidak pernah menulis apa pun.
-	bucket := now.Minute() % 3
-	online := bucket != 0 // menit 0: 1 dari 3 offline; menit lain semua online
-	snap := &NodaraSnapshot{
-		GeneratedAt:  support.FormatWaktu(now),
-		PollInterval: s.Env.NodaraPollActiveSec,
-		DataAgeSec:   2,
-		Stale:        false,
-		Demo:         true,
-		Nodes:        []snapNode{},
-		Customers:    []snapCustomer{},
-		Devices:      []snapDevice{},
-		OLTs:         []snapOLT{},
-		Endpoints:    []snapEndpoint{},
-	}
-	odp := snapNode{
-		ID: 1, Type: "odp", Nama: "ODP Demo Utama", KodeTampil: "ODP-DEMO-01",
-		Wilayah: "Demo", Status: "hijau", Eligible: 3, Online: 3, Offline: 0,
-		Certainty: "dugaan",
-	}
-	if !online {
-		odp.Status = "kuning"
-		odp.Online = 2
-		odp.Offline = 1
-		odp.PersenOffline = 33
-	}
-	snap.Nodes = append(snap.Nodes, odp)
-	names := []string{"demo-1", "demo-2", "demo-3"}
-	for i, u := range names {
-		c := snapCustomer{
-			ID: int64(i + 1), Nama: "Pelanggan Demo " + u, PPPoEUsername: u,
-			Online: true, SessionCount: 1, Eligible: true,
-		}
-		if !online && i == 0 {
-			c.Online = false
-			c.SebabOffline = SebabOffline("", "", false)
-		}
-		if s.S != nil && s.S.Telemetry != nil {
-			c.RateDownBps, c.RateUpBps = 0, 0
-		}
-		snap.Customers = append(snap.Customers, c)
-	}
-	snap.Devices = append(snap.Devices, snapDevice{
-		RouterID: 1, Nama: "Router Demo", CPUPct: 10,
-		RAMFreeBytes: 512 << 20, RAMTotalBytes: 1 << 30,
-		UptimeSec: 86400, Version: "7.23", Board: "RB5009",
-		WANInterface: "ether1", PingSites: []snapPingSite{},
-	})
-	snap.OLTs = append(snap.OLTs, snapOLT{
-		ID: 1, RouterID: 1, Nama: "OLT Demo", ProfileKey: "hsgq-epon",
-		ProfileVerified: false, ONUTotal: 3, ONUOnline: 3, Stale: false,
-	})
-	snap.Endpoints = append(snap.Endpoints, snapEndpoint{
-		ID: 1, RouterID: 1, Nama: "Kantor Demo", IPAddress: "192.168.10.50",
-		Online: true, Label: "statis", LatencyMs: &[]int64{3}[0],
-	})
-	return snap
 }
