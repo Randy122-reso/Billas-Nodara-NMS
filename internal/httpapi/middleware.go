@@ -189,13 +189,18 @@ func (h *Handler) requireAdmin(next http.Handler) http.Handler {
 	})
 }
 
-// csrfOK membandingkan hash HMAC(token) dengan hash tersimpan, constant-time.
+// csrfOK memverifikasi token CSRF yang dikirim form: token harus sama dengan
+// token turunan session (HMAC-SHA256 dari token session, kontrak 16.4).
+// Hash SHA-256 token yang DIKIRIM dibandingkan dengan hash tersimpan di
+// session, constant-time. Sebelum 2026-12-26 fungsi ini salah: nilai
+// `submitted` tidak pernah dibandingkan sehingga nilai _csrf asing apa pun
+// yang tidak kosong lolos.
 func csrfOK(sd *session.Data, sessionToken, submitted string) bool {
 	if submitted == "" || sd == nil || sessionToken == "" {
 		return false
 	}
-	want := support.SHA256Hex(support.CSRFTokenDerive(sessionToken))
-	return subtle.ConstantTimeCompare([]byte(want), []byte(sd.CSRFHash)) == 1
+	given := support.SHA256Hex(submitted)
+	return subtle.ConstantTimeCompare([]byte(sd.CSRFHash), []byte(given)) == 1
 }
 
 // withCSRF memverifikasi token CSRF untuk POST form admin dan portal.
@@ -242,8 +247,8 @@ func (h *Handler) rateLimit(bucketKey string, limit int, window time.Duration) b
 	ws := support.FormatWaktu(windowStart)
 	exp := support.FormatWaktu(windowStart.Add(window))
 	if _, err := h.DB.Write.Exec(`INSERT INTO rate_limits(bucket_key,window_start,count,expires_at)
-		VALUES(?,?,1,?)
-		ON CONFLICT(bucket_key,window_start) DO UPDATE SET count = count + 1`,
+                VALUES(?,?,1,?)
+                ON CONFLICT(bucket_key,window_start) DO UPDATE SET count = count + 1`,
 		bucketKey, ws, exp); err != nil {
 		// Gagal database jangan memblokir semua request; izinkan dan catat.
 		return true
