@@ -116,7 +116,9 @@ func (s *SettingsService) execFn(tx *sql.Tx) execFn {
 	if tx != nil {
 		return func(q string, a ...any) (sql.Result, error) { return tx.ExecContext(context.Background(), q, a...) }
 	}
-	return func(q string, a ...any) (sql.Result, error) { return s.DB.Write.ExecContext(context.Background(), q, a...) }
+	return func(q string, a ...any) (sql.Result, error) {
+		return s.DB.Write.ExecContext(context.Background(), q, a...)
+	}
 }
 
 // All membaca seluruh settings untuk halaman admin.

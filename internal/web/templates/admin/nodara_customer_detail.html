@@ -1,0 +1,29 @@
+{{/* admin/nodara_customer_detail.html: detail monitoring pelanggan. */ -}}
+{{define "content"}}
+<div class="card">
+  <h1>{{if .Data.C.nama}}{{.Data.C.nama}}{{else}}Pelanggan{{end}}</h1>
+  <div class="table-scroll"><table class="data">
+    <tbody>
+      <tr><th>Username PPPoE</th><td>{{.Data.C.pppoe_username}}</td></tr>
+      <tr><th>Wilayah</th><td>{{.Data.C.wilayah}}</td></tr>
+      <tr><th>Status billing</th><td>{{.Data.C.status}}</td></tr>
+      <tr><th>Presence</th><td>{{if .Data.C.online}}online{{else}}offline{{end}} ({{.Data.C.session_count}} sesi, IP {{.Data.C.ip_address}})</td></tr>
+      <tr><th>Rate</th><td>{{.Data.C.rate_down_bps}} / {{.Data.C.rate_up_bps}} bps</td></tr>
+      <tr><th>Label</th><td>{{.Data.C.monitor_label}}</td></tr>
+      <tr><th>Catatan</th><td>{{.Data.C.monitor_note}}</td></tr>
+      <tr><th>Garansi</th><td>{{if .Data.C.garansi_aktif}}aktif{{else}}tidak aktif{{end}}</td></tr>
+      <tr><th>ONU</th><td>{{if .Data.C.onu}}#{{.Data.C.onu.id}} {{.Data.C.onu.status}} (rx {{.Data.C.onu.rx_state}}){{else}}tidak terhubung{{end}}</td></tr>
+      <tr><th>Sebab offline</th><td>{{.Data.C.sebab_offline}}</td></tr>
+    </tbody>
+  </table></div>
+</div>
+<div class="card">
+  <h2>Ubah label dan catatan monitoring</h2>
+  <form method="post" action="/admin/nodara/customers/{{.Data.C.id}}/monitor">
+    <input type="hidden" name="_csrf" value="{{.CSRFToken}}">
+    <label>Label <input type="text" name="label" value="{{.Data.C.monitor_label}}"></label>
+    <label>Catatan <input type="text" name="note" value="{{.Data.C.monitor_note}}"></label>
+    <button type="submit">Simpan</button>
+  </form>
+</div>
+{{end}}

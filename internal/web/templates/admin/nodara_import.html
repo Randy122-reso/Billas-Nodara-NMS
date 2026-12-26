@@ -1,0 +1,20 @@
+{{/* admin/nodara_import.html: laporan pratinjau import CSV. */ -}}
+{{define "content"}}
+<div class="card">
+  <h1>Import CSV</h1>
+  <p>Pratinjau tidak mengubah data. Baris benar dan gagal dilaporkan per nomor; apply hanya baris benar.</p>
+</div>
+<div class="card">
+  <div class="table-scroll"><table class="data">
+    <thead><tr><th>Baris</th><th>Tipe</th><th>Nama</th><th>Status</th><th>Pesan</th></tr></thead>
+    <tbody>
+    {{range .Data.Import.Rows}}
+      <tr><td>{{.Baris}}</td><td>{{.Tipe}}</td><td>{{.Nama}}</td><td>{{if .OK}}benar{{else}}gagal{{end}}</td><td>{{.Alasan}}</td></tr>
+    {{else}}
+      <tr><td colspan="5">Tidak ada baris.</td></tr>
+    {{end}}
+    </tbody>
+  </table></div>
+  <p>Total {{.Data.Import.Total}} · benar {{.Data.Import.Valid}} · gagal {{.Data.Import.Gagal}} · diterapkan {{.Data.Import.Diterapkan}}</p>
+</div>
+{{end}}

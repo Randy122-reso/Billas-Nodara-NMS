@@ -3,6 +3,109 @@
 Semua perubahan penting dicatat di sini. Format mengikuti Keep a Changelog;
 versi produk mengikuti rencana v1.0 (Bab 2).
 
+## [0.3.0] — 2026-12-26 — Pengerasan Modul 11: telemetri, OLT/ONU, endpoint, backup, lisensi, role
+
+Repo sebelumnya tidak bisa dikompilasi (deklarasi `NodaraService` dobel dan 5
+service PENGUATAN Modul 11 tidak ter-push). Rilis ini melanjutkan bagian yang
+belum sampai build + vet + test lulus penuh (fresh clone).
+
+### Fixed
+
+- Kompilasi repo: duplikat deklarasi `NodaraService` di `nodara_poll.go`
+  dihapus (versi lengkap dengan cache snapshot tetap di `nodara_engine.go`).
+- **Bug role login**: session selalu menempel `UserType="admin"` walau user
+  operator/viewer, sehingga role tidak pernah ditolak di route billing. Kini
+  UserType = role user (`handlers_admin.go`), terbukti test 403.
+- **Skema v2**: CHECK `user_type` tabel `sessions` lama tidak memuat
+  `operator` sehingga login operator gagal diam-diam. Migrate v2 rebuild tabel
+  sessions additif (data utuh), `PRAGMA user_version = 2`,
+  `userVersionKnown = 2`; migrate idempotent 2x terverifikasi.
+- Renderer tidak mendaftarkan halaman Modul 11 → "template tidak dikenal";
+  16 halaman Nodara kini ter-parse saat boot.
+
+### Added — Modul 11 PENGUATAN (kontrak §12.11)
+
+- **TelemetryService** (`nodara_telemetry.go`): kolektor API binary read-only
+  sebagai `nodara-read`, koneksi persisten per router; rate = delta counter /
+  selang nyata (D35: counter mundur → 0 + baseline baru, interface hilang-muncul
+  → baseline baru); rate pelanggan hanya interface `pppoe-<username>` persis;
+  rate endpoint hanya queue non-dinamis (queue dinamis tidak pernah dicocokkan);
+  akumulasi WAN dan flush `bw_daily` maksimal 1x/menit + saat ganti tanggal +
+  shutdown bersih (`FlushAllWAN`); WAN kosong berlabel belum dipilih; ping situs
+  settings `monitoring.ping_sites` maks 8 target bergiliran count=2; episode
+  `telemetry_putus`/`telemetry_pulih` 1x per episode; `telemetry_last_success_at`
+  maks 1x/menit; ping manual tervalidasi tanpa shell.
+- **OLTService** (`nodara_olt.go`): CRUD OLT (community terenkripsi, tidak
+  pernah tampil kembali), walk SNMP penuh dengan diff tulis-hanya-perubahan,
+  `missing_polls` ambang 2 → offline + event (D33), episode
+  `olt_sync_putus`/`olt_sync_pulih` 1x, mesin Rx `RxStateFromDBM` + event
+  transisi (`onu_rx_lemah`/`onu_rx_pulih`, osilasi tidak banjir), sampel
+  `onu_rx_samples` berpagar delta 0,5 dB / interval 600 dtk, korelasi MAC
+  otomatis MAC unik == caller_id router sama, link manual selalu menang (D34),
+  `last_success_at`/`last_onu_count` maks 1x/menit, scan/deepscan/diag
+  admin-only + rate limit + audit, Reboot ONU berflag + konfirmasi nama/SN +
+  audit + tanpa retry (D38), Link/Unlink ONU, `onu_web_scheme`/port untuk
+  tautan web ONU tanpa kredensial.
+- **EndpointService** (`nodara_endpoint.go`): CRUD + mentitik + waris wilayah,
+  ping bergiliran batch `STATIC_PING_BATCH` dari koneksi telemetri router
+  (telemetri basi → berlabel basi, bukan offline), transisi 2 gagal offline /
+  1 sukses online, penilaian tanpa ping dari counter queue (bergerak online,
+  diam 3 siklus offline, queue tidak ketemu unknown), endpoint tidak masuk
+  denominator dan event severity info.
+- **RouterBackupService** (`nodara_backup.go`): export `/export` tanpa
+  `show-sensitive` sebagai `billas-backup`, unduh FTP pasif + hapus file remote
+  (juga saat unduh gagal), batas `ROUTER_BACKUP_MAX_FILE_BYTES`, SHA256,
+  simpan 0600/folder 0700, isi file memuat password → dibuang, jadwal
+  daily/weekly `backup_time` HH:MM + weekday + retensi (sukses dipangkas,
+  gagal tidak dihitung), cron `router_backup` menjalankan yang jatuh tempo
+  Asia/Jakarta, baris `running` > 15 menit ditandai gagal, cleanup gagal > 90
+  hari lewat `nodara_cleanup`, unduh admin-only + audit, tanpa route restore.
+- **LicenseService** (`nodara_license.go`): aktivasi HMAC-SHA256 hex
+  constant-time dengan `LICENSE_HMAC_SECRET` (env baru), payload
+  `app_id/tier/max_routers/max_olts/expires_at`, semua penolakan (kunci salah,
+  App ID beda, kedaluwarsa) pesan umum sama (D40), kuota menolak router/OLT
+  aktif baru melebihi kuota, lisensi kedaluwarsa tidak mematikan apa pun,
+  `FEATURE_LICENSE=false` berarti tanpa kuota (keadaan rilis).
+- **51 route Modul 11 terdaftar** (Bab 13) dengan guard role: baca
+  admin/operator/viewer, tulis admin, ping/link/reboot admin+operator; subflag
+  OFF 403; CSRF via middleware; flag OFF Modul 11 → 403.
+- **Roles** viewer/operator di UI Modul 11 + 16 halaman SSR baru (nodes,
+  customers+detail, devices, olts+detail, onus+detail, endpoints, backups,
+  license, notifications, import, scan) terdaftar di renderer.
+- `/ready` melaporkan status Modul 11 Lampiran A.1: `nodara`, `telemetry`,
+  `olt_snmp`, `static_endpoints`, `onu_reboot`, `router_backup`, `license`,
+  `monitoring_demo` (tidak pernah membuat /ready gagal).
+- Cron task **`nodara_collectors`** (key ditambah, kontrak JSON tidak diganti):
+  siklus telemetri + walk OLT + ping endpoint + RefreshEngine + dispatch
+  outbox; interval `CRON_INTERVAL_NODARA_COLLECTORS` default 60 dtk. Goroutine
+  kolektor di `serve` dengan interval env masing-masing (telemetri 10 dtk).
+- CLI Modul 11 nyata menggantikan stub: `nodara-poll-once` (sesi+secret
+  ringkasan ter-mask, tanpa menulis presence), `olt-poll-once --olt ID`
+  (walk tanpa menulis `onu_devices`, label profil jujur), `router-backup-run
+  --router ID` (menghormati flag+mutex, cetak nama file+SHA256),
+  `license-status` (tanpa payload/tanda tangan).
+- `nodara_cleanup` kini juga membersihkan `onu_rx_samples` per retensi
+  `ONU_RX_RETENTION_DAYS` dan baris backup gagal > 90 hari.
+- Test baru: telemetri D35 + queue endpoint + WAN + ping sites maks 8; walk OLT
+  diff + episode gagal/pulih D33 + korelasi MAC D34 + custom_oid_json ditolak +
+  reboot berflag D38; transisi endpoint + queue inference; lisensi D40; retensi
+  backup; guard role HTTP (D28/D37) + `/ready` fields; `gofmt` seluruh repo.
+
+### Notes (aturan Bab 22: penyimpangan dicatat lebih dulu)
+
+- Seed `app_license` berisi App ID acak 16 byte hex — aktivasi wajib memakai
+  App ID itu (terbaca lewat `billas license-status`), sesuai kontrak "App ID
+  beda ditolak".
+- Task cron `nodara_collectors` adalah tambahan key pada response cron JSON
+  (prinsip Lampiran A: key hanya ditambah, tidak diganti nama); 10 task lama
+  tidak berubah.
+- Env baru: `LICENSE_HMAC_SECRET`, `CRON_INTERVAL_NODARA_COLLECTORS` (Bab 10
+  ikut diperbarui lewat `.env.example`).
+- Yang tetap menunggu perangkat (tidak diklaim): spike REST `nodara-read`,
+  walk OLT nyata, scan/deepscan GPON, Tailscale Funnel, ZeroTier §17.8.6,
+  smoke lapangan QRIS, restore drill, ukur size/RAM. Label profil SNMP tetap
+  "belum terverifikasi" sampai fixture walk nyata masuk repo.
+
 ## [0.2.0] — 2026-12-25 — Tahap Lanjutan: Fase 4, Modul 6/7/9/10/11, Deploy
 
 ### Added

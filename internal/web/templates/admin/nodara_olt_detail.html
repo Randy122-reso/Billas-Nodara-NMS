@@ -1,0 +1,26 @@
+{{/* admin/nodara_olt_detail.html: detail OLT dan ONU di bawahnya. */ -}}
+{{define "content"}}
+<div class="card">
+  <h1>OLT {{.Data.OLT.Name}}</h1>
+  <p>Host {{.Data.OLT.Host}}:{{.Data.OLT.SNMPPort}} · profil {{.Data.ProfileLabel}} · sukses {{.Data.OLT.LastSuccessAt}} {{if .Data.OLT.LastError}}· error {{.Data.OLT.LastError}}{{end}}</p>
+  {{if $.Data.OLT.CustomOIDJSON}}<p>custom_oid_json: <code>{{.Data.OLT.CustomOIDJSON}}</code></p>{{end}}
+</div>
+<div class="card">
+  <div class="table-scroll"><table class="data">
+    <thead><tr><th>Index</th><th>Nama</th><th>SN/MAC</th><th>Status</th><th>Rx</th><th>Rx State</th><th>IP</th><th>Pelanggan</th><th>Link</th></tr></thead>
+    <tbody>
+    {{range .Data.ONUS}}
+      <tr>
+        <td>{{.onu_index}}</td><td>{{.name}}</td><td>{{.sn}} / {{.mac}}</td>
+        <td>{{.status}}</td>
+        <td>{{if .rx_dbm}}{{.rx_dbm}} dBm{{else}}—{{end}}</td>
+        <td>{{.rx_state}}</td><td>{{.ip_address}}</td>
+        <td>{{.customer_nama}}</td><td>{{.link_source}}</td>
+      </tr>
+    {{else}}
+      <tr><td colspan="9">Belum ada ONU terbaca dari walk.</td></tr>
+    {{end}}
+    </tbody>
+  </table></div>
+</div>
+{{end}}

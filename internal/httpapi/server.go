@@ -48,9 +48,9 @@ func (h *Handler) sessionTTL(ing Ingress) time.Duration {
 	return 24 * time.Hour
 }
 
-// Routes menyusun mux lengkap: route billing + portal, 12 route Modul 9,
-// 6 route Modul 6/7, 3 route manajemen user (Bab 13). Route Modul 11
-// mendaftar pada fase 13-19.
+// Routes menyusun mux lengkap 127 method-route (Bab 13): route billing dan
+// portal, 12 route Modul 9, 6 route Modul 6/7, 3 route manajemen user, dan
+// 51 route Modul 11 dengan role admin/operator/viewer.
 func (h *Handler) Routes() http.Handler {
 	mux := http.NewServeMux()
 
@@ -149,6 +149,60 @@ func (h *Handler) Routes() http.Handler {
 	mux.Handle("GET /admin/users", h.requireAdmin(http.HandlerFunc(h.handleAdminUsers)))
 	mux.Handle("POST /admin/users", h.requireAdmin(http.HandlerFunc(h.handleAdminUsersPost)))
 	mux.Handle("POST /admin/users/{id}/password", h.requireAdmin(http.HandlerFunc(h.handleAdminUserPassword)))
+
+	// Modul 11 Nodara-NMS (51 route Bab 13). Baca: admin/operator/viewer;
+	// tulis admin; ping/link/reboot admin+operator; flag subfitur OFF 403.
+	mux.Handle("GET /admin/nodara", h.guardNodaraRead(http.HandlerFunc(h.handleNodara)))
+	mux.Handle("GET /admin/nodara/snapshot", h.guardNodaraRead(http.HandlerFunc(h.handleNodaraSnapshot)))
+	mux.Handle("GET /admin/nodara/events/stream", h.guardNodaraRead(http.HandlerFunc(h.handleNodaraStream)))
+	mux.Handle("GET /admin/nodara/events", h.guardNodaraRead(http.HandlerFunc(h.handleNodaraEvents)))
+	mux.Handle("GET /admin/nodara/customers", h.guardNodaraRead(http.HandlerFunc(h.handleNodaraCustomers)))
+	mux.Handle("GET /admin/nodara/customers/{id}", h.guardNodaraRead(http.HandlerFunc(h.handleNodaraCustomerDetail)))
+	mux.Handle("GET /admin/nodara/nodes", h.guardNodaraRead(http.HandlerFunc(h.handleNodaraNodes)))
+	mux.Handle("POST /admin/nodara/nodes", h.guardNodaraAdmin(http.HandlerFunc(h.handleNodaraNodesPost)))
+	mux.Handle("POST /admin/nodara/nodes/{id}/delete", h.guardNodaraAdmin(http.HandlerFunc(h.handleNodaraNodeDelete)))
+	mux.Handle("POST /admin/nodara/customers/{id}/point", h.guardNodaraAdmin(http.HandlerFunc(h.handleNodaraCustomerPoint)))
+	mux.Handle("POST /admin/nodara/customers/{id}/assign", h.guardNodaraAdmin(http.HandlerFunc(h.handleNodaraCustomerAssign)))
+	mux.Handle("POST /admin/nodara/assign-bulk", h.guardNodaraAdmin(http.HandlerFunc(h.handleNodaraAssignBulk)))
+	mux.Handle("POST /admin/nodara/customers/{id}/monitor", h.guardNodaraAdmin(http.HandlerFunc(h.handleNodaraCustomerMonitor)))
+	mux.Handle("POST /admin/nodara/unmapped/{id}/link", h.guardNodaraAdmin(http.HandlerFunc(h.handleNodaraLinkUnmapped)))
+	mux.Handle("POST /admin/nodara/maintenance", h.guardNodaraAdmin(http.HandlerFunc(h.handleNodaraMaintenance)))
+	mux.Handle("POST /admin/nodara/maintenance/{id}/delete", h.guardNodaraAdmin(http.HandlerFunc(h.handleNodaraMaintenanceDelete)))
+	mux.Handle("GET /admin/nodara/notifications", h.guardNodaraAdmin(http.HandlerFunc(h.handleNodaraNotifications)))
+	mux.Handle("POST /admin/nodara/notifications/test", h.guardNodaraAdmin(http.HandlerFunc(h.handleNodaraNotifyTest)))
+	mux.Handle("GET /admin/nodara/export.csv", h.guardNodaraAdmin(http.HandlerFunc(h.handleNodaraExportCSV)))
+	mux.Handle("POST /admin/nodara/import", h.guardNodaraAdmin(http.HandlerFunc(h.handleNodaraImport)))
+	mux.Handle("POST /admin/nodara/import/apply", h.guardNodaraAdmin(http.HandlerFunc(h.handleNodaraImportApply)))
+	mux.Handle("POST /admin/nodara/geocode", h.guardNodaraAdmin(http.HandlerFunc(h.handleNodaraGeocode)))
+	mux.Handle("POST /admin/nodara/poll-now", h.guardNodaraAdmin(http.HandlerFunc(h.handleNodaraPollNow)))
+	mux.Handle("GET /admin/nodara/devices", h.guardNodaraRead(http.HandlerFunc(h.handleNodaraDevices)))
+	mux.Handle("GET /admin/nodara/bw-daily", h.guardNodaraRead(http.HandlerFunc(h.handleNodaraBwDaily)))
+	mux.Handle("POST /admin/nodara/ping", h.guardNodaraOperator(http.HandlerFunc(h.handleNodaraPing)))
+	mux.Handle("GET /admin/nodara/olts", h.guardNodaraRead(http.HandlerFunc(h.handleNodaraOLTs)))
+	mux.Handle("POST /admin/nodara/olts", h.guardNodaraAdmin(http.HandlerFunc(h.handleNodaraOLTs)))
+	mux.Handle("GET /admin/nodara/olts/{id}", h.guardNodaraRead(http.HandlerFunc(h.handleNodaraOLTDetail)))
+	mux.Handle("POST /admin/nodara/olts/{id}/delete", h.guardNodaraAdmin(http.HandlerFunc(h.handleNodaraOLTDelete)))
+	mux.Handle("POST /admin/nodara/olts/{id}/test", h.guardNodaraAdmin(http.HandlerFunc(h.handleNodaraOLTTest)))
+	mux.Handle("POST /admin/nodara/olts/{id}/scan", h.guardNodaraAdmin(http.HandlerFunc(h.handleNodaraOLTScan)))
+	mux.Handle("POST /admin/nodara/olts/{id}/deepscan", h.guardNodaraAdmin(http.HandlerFunc(h.handleNodaraOLTDeepScan)))
+	mux.Handle("POST /admin/nodara/olts/{id}/diag", h.guardNodaraAdmin(http.HandlerFunc(h.handleNodaraOLTDiag)))
+	mux.Handle("POST /admin/nodara/olts/{id}/poll-now", h.guardNodaraAdmin(http.HandlerFunc(h.handleNodaraOLTPollNow)))
+	mux.Handle("GET /admin/nodara/onus", h.guardNodaraRead(http.HandlerFunc(h.handleNodaraONUS)))
+	mux.Handle("GET /admin/nodara/onus/{id}", h.guardNodaraRead(http.HandlerFunc(h.handleNodaraONUDetail)))
+	mux.Handle("POST /admin/nodara/onus/{id}/link", h.guardNodaraOperator(http.HandlerFunc(h.handleNodaraONULink)))
+	mux.Handle("POST /admin/nodara/onus/{id}/unlink", h.guardNodaraOperator(http.HandlerFunc(h.handleNodaraONUUnlink)))
+	mux.Handle("POST /admin/nodara/onus/{id}/reboot", h.guardNodaraOperator(http.HandlerFunc(h.handleNodaraONUReboot)))
+	mux.Handle("GET /admin/nodara/endpoints", h.guardNodaraRead(http.HandlerFunc(h.handleNodaraEndpoints)))
+	mux.Handle("POST /admin/nodara/endpoints", h.guardNodaraAdmin(http.HandlerFunc(h.handleNodaraEndpoints)))
+	mux.Handle("POST /admin/nodara/endpoints/{id}/delete", h.guardNodaraAdmin(http.HandlerFunc(h.handleNodaraEndpointDelete)))
+	mux.Handle("POST /admin/nodara/endpoints/{id}/point", h.guardNodaraAdmin(http.HandlerFunc(h.handleNodaraEndpointPoint)))
+	mux.Handle("GET /admin/nodara/router-backups", h.guardNodaraAdmin(http.HandlerFunc(h.handleNodaraBackups)))
+	mux.Handle("POST /admin/nodara/router-backups/run", h.guardNodaraAdmin(http.HandlerFunc(h.handleNodaraBackupRun)))
+	mux.Handle("POST /admin/nodara/router-backups/schedule", h.guardNodaraAdmin(http.HandlerFunc(h.handleNodaraBackupSchedule)))
+	mux.Handle("GET /admin/nodara/router-backups/{id}/download", h.guardNodaraAdmin(http.HandlerFunc(h.handleNodaraBackupDownload)))
+	mux.Handle("POST /admin/nodara/router-backups/{id}/delete", h.guardNodaraAdmin(http.HandlerFunc(h.handleNodaraBackupDelete)))
+	mux.Handle("GET /admin/nodara/license", h.guardNodaraAdmin(http.HandlerFunc(h.handleNodaraLicense)))
+	mux.Handle("POST /admin/nodara/license/activate", h.guardNodaraAdmin(http.HandlerFunc(h.handleNodaraLicenseActivate)))
 
 	// Portal pelanggan.
 	mux.HandleFunc("GET /portal/login", h.handlePortalLoginForm)

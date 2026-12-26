@@ -37,12 +37,12 @@ type Env struct {
 	HotspotEnabled bool
 	PpooeEnabled   bool
 
-	PersistentAccount       bool
-	PppoeQrisUnique         bool
-	PppoeQrisUniqueAuto     bool
-	PppoeQrisUniqueProvs    []string
-	PaymentPersistentProvs  []string
-	ServiceGuaranteeDays    int
+	PersistentAccount      bool
+	PppoeQrisUnique        bool
+	PppoeQrisUniqueAuto    bool
+	PppoeQrisUniqueProvs   []string
+	PaymentPersistentProvs []string
+	ServiceGuaranteeDays   int
 
 	WifiCaptiveEnabled bool
 	WifiSSID           string
@@ -123,71 +123,72 @@ type Env struct {
 	APITesterRateLimitMin   int
 	APITesterAllowedMethods []string
 	// Modul 11 Nodara-NMS (Bab 10).
-	NodaraRESTScheme           string
-	NodaraRESTPort             int
-	NodaraRESTUser             string
-	NodaraRESTPass             string
-	NodaraRESTTimeoutSec       int
-	NodaraRESTTLSInsecure      bool
-	NodaraRESTTLSFingerprint   string
-	NodaraPollActiveSec        int
-	NodaraPollActiveMaxSec     int
-	NodaraPollSecretSec        int
-	NodaraDownPercent          int
-	NodaraWarnPercent          int
-	NodaraDownMinCustomers     int
-	NodaraHoldSec              int
-	NodaraBurstWindowSec       int
-	NodaraStaleAfterPolls      int
-	NodaraEventRetentionDays   int
-	NodaraMapTileStreetURL     string
-	NodaraMapTileSatelliteURL  string
-	NodaraMapDefaultLat        float64
-	NodaraMapDefaultLng        float64
-	NodaraMapDefaultZoom       int
-	NodaraGeoEnabled           bool
-	NodaraGeocodeTimeoutSec    int
-	NodaraGeocodeUserAgent     string
-	NodaraInheritRadiusM       int
-	NodaraSuffixRadiusM        int
-	NodaraNotifyEnabled        bool
-	NodaraNotifyCooldownSec    int
-	NodaraNotifyRetryMax       int
-	NodaraSSEMaxClients        int
-	FeatureTelemetry           bool
-	TelemetryPollSec           int
-	TelemetryTimeoutSec        int
-	TelemetryStaleAfterPolls   int
-	FeatureMonitoringPing      bool
-	FeatureOLTSNMP             bool
-	OLTPollSec                 int
-	OLTSNMPTimeoutSec          int
-	OLTSNMPRetries             int
-	OLTWalkMaxOIDs             int
-	OLTScanTimeoutSec          int
-	OLTDeepScanTimeoutSec      int
-	ONURxWarnDBM               int
-	ONURxLOSDBM                int
-	ONURxSampleMinDeltaDB      float64
-	ONURxSampleMinIntervalSec  int
-	ONURxRetentionDays         int
-	ONUMissingPollsOffline     int
-	FeatureONUReboot           bool
-	FeatureStaticEndpoints     bool
-	StaticPingIntervalSec      int
-	StaticPingBatch            int
-	StaticPingCount            int
-	StaticPingTimeoutSec       int
-	FeatureRouterBackup        bool
-	RouterBackupDir            string
-	RouterBackupFTPTimeoutSec  int
-	RouterBackupMaxFileBytes   int64
-	FeatureLicense             bool
-	MonitoringDemo             bool
-	TelegramBotToken           string
-	TelegramChatID             string
-	NodaraWebhookURL           string
-	NodaraWebhookSecret        string
+	NodaraRESTScheme          string
+	NodaraRESTPort            int
+	NodaraRESTUser            string
+	NodaraRESTPass            string
+	NodaraRESTTimeoutSec      int
+	NodaraRESTTLSInsecure     bool
+	NodaraRESTTLSFingerprint  string
+	NodaraPollActiveSec       int
+	NodaraPollActiveMaxSec    int
+	NodaraPollSecretSec       int
+	NodaraDownPercent         int
+	NodaraWarnPercent         int
+	NodaraDownMinCustomers    int
+	NodaraHoldSec             int
+	NodaraBurstWindowSec      int
+	NodaraStaleAfterPolls     int
+	NodaraEventRetentionDays  int
+	NodaraMapTileStreetURL    string
+	NodaraMapTileSatelliteURL string
+	NodaraMapDefaultLat       float64
+	NodaraMapDefaultLng       float64
+	NodaraMapDefaultZoom      int
+	NodaraGeoEnabled          bool
+	NodaraGeocodeTimeoutSec   int
+	NodaraGeocodeUserAgent    string
+	NodaraInheritRadiusM      int
+	NodaraSuffixRadiusM       int
+	NodaraNotifyEnabled       bool
+	NodaraNotifyCooldownSec   int
+	NodaraNotifyRetryMax      int
+	NodaraSSEMaxClients       int
+	FeatureTelemetry          bool
+	TelemetryPollSec          int
+	TelemetryTimeoutSec       int
+	TelemetryStaleAfterPolls  int
+	FeatureMonitoringPing     bool
+	FeatureOLTSNMP            bool
+	OLTPollSec                int
+	OLTSNMPTimeoutSec         int
+	OLTSNMPRetries            int
+	OLTWalkMaxOIDs            int
+	OLTScanTimeoutSec         int
+	OLTDeepScanTimeoutSec     int
+	ONURxWarnDBM              int
+	ONURxLOSDBM               int
+	ONURxSampleMinDeltaDB     float64
+	ONURxSampleMinIntervalSec int
+	ONURxRetentionDays        int
+	ONUMissingPollsOffline    int
+	FeatureONUReboot          bool
+	FeatureStaticEndpoints    bool
+	StaticPingIntervalSec     int
+	StaticPingBatch           int
+	StaticPingCount           int
+	StaticPingTimeoutSec      int
+	FeatureRouterBackup       bool
+	RouterBackupDir           string
+	RouterBackupFTPTimeoutSec int
+	RouterBackupMaxFileBytes  int64
+	FeatureLicense            bool
+	LicenseHMACSecret         string
+	MonitoringDemo            bool
+	TelegramBotToken          string
+	TelegramChatID            string
+	NodaraWebhookURL          string
+	NodaraWebhookSecret       string
 	// Modul 10 Remote ZeroTier (Bab 10).
 	FeatureZeroTier        bool
 	ZeroTierRemoteHost     string
@@ -318,16 +319,17 @@ func loadFrom(m map[string]string) *Env {
 	e.CronGraceIsolirDays = getInt(m, "CRON_GRACE_ISOLIR_DAYS", 3)
 	e.CronAheadInvoiceSec = getInt(m, "CRON_INTERVAL_INVOICES", 86400)
 	e.CronInvSec = map[string]int{
-		"invoices":         getInt(m, "CRON_INTERVAL_INVOICES", 86400),
-		"isolir":           getInt(m, "CRON_INTERVAL_ISOLIR", 86400),
-		"vouchers":         getInt(m, "CRON_INTERVAL_VOUCHERS", 300),
-		"order_expire":     getInt(m, "CRON_INTERVAL_ORDER_EXPIRE", 900),
-		"invoice_expire":   getInt(m, "CRON_INTERVAL_INVOICE_EXPIRE", 900),
-		"backup":           getInt(m, "CRON_INTERVAL_BACKUP", 86400),
-		"logs":             getInt(m, "CRON_INTERVAL_LOGS", 86400),
-		"captive_sessions": getInt(m, "CRON_INTERVAL_CAPTIVE_SESSIONS", 900),
-		"nodara_cleanup":   getInt(m, "CRON_INTERVAL_LOGS", 86400),
-		"router_backup":    getInt(m, "CRON_INTERVAL_ROUTER_BACKUP", 60),
+		"invoices":          getInt(m, "CRON_INTERVAL_INVOICES", 86400),
+		"isolir":            getInt(m, "CRON_INTERVAL_ISOLIR", 86400),
+		"vouchers":          getInt(m, "CRON_INTERVAL_VOUCHERS", 300),
+		"order_expire":      getInt(m, "CRON_INTERVAL_ORDER_EXPIRE", 900),
+		"invoice_expire":    getInt(m, "CRON_INTERVAL_INVOICE_EXPIRE", 900),
+		"backup":            getInt(m, "CRON_INTERVAL_BACKUP", 86400),
+		"logs":              getInt(m, "CRON_INTERVAL_LOGS", 86400),
+		"captive_sessions":  getInt(m, "CRON_INTERVAL_CAPTIVE_SESSIONS", 900),
+		"nodara_cleanup":    getInt(m, "CRON_INTERVAL_LOGS", 86400),
+		"router_backup":     getInt(m, "CRON_INTERVAL_ROUTER_BACKUP", 60),
+		"nodara_collectors": getInt(m, "CRON_INTERVAL_NODARA_COLLECTORS", 60),
 	}
 
 	e.RetryIntervalSec = getInt(m, "RETRY_INTERVAL", 60)
@@ -457,6 +459,7 @@ func loadFrom(m map[string]string) *Env {
 	e.RouterBackupFTPTimeoutSec = getInt(m, "ROUTER_BACKUP_FTP_TIMEOUT_SEC", 30)
 	e.RouterBackupMaxFileBytes = int64(getInt(m, "ROUTER_BACKUP_MAX_FILE_BYTES", 16777216))
 	e.FeatureLicense = getBool(m, "FEATURE_LICENSE", false)
+	e.LicenseHMACSecret = getStr(m, "LICENSE_HMAC_SECRET", "")
 	e.MonitoringDemo = getBool(m, "MONITORING_DEMO", false)
 	e.TelegramBotToken = getStr(m, "TELEGRAM_BOT_TOKEN", "")
 	e.TelegramChatID = getStr(m, "TELEGRAM_CHAT_ID", "")

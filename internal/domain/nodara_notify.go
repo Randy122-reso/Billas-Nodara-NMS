@@ -255,3 +255,14 @@ func maskErr(err error) string {
 	}
 	return msg
 }
+
+// SendTest uji kirim 1 kanal dengan payload uji ter-mask (kontrak 12.11:
+// tombol uji mengirim pesan uji 1 kanal; error provider di-mask).
+func (s *NotifyService) SendTest(ctx context.Context, provider string) error {
+	payload := map[string]any{
+		"test": true, "jenis": "uji", "at": support.NowStr(),
+		"pesan": "Uji kirim Billas Nodara — tidak ada data pelanggan",
+	}
+	b, _ := json.Marshal(payload)
+	return s.send(ctx, provider, string(b))
+}

@@ -73,8 +73,8 @@ func (s *APITesterService) authHeaders(provider string) (map[string]string, []st
 			return nil, nil, &ErrDitolak{Alasan: "Tripay belum dikonfigurasi (API key kosong)"}
 		}
 		return map[string]string{
-			"X-Api-Key":   s.Env.TripayAPIKey,
-			"Accept":      "application/json",
+			"X-Api-Key":    s.Env.TripayAPIKey,
+			"Accept":       "application/json",
 			"Content-Type": "application/json",
 		}, append(secrets, s.Env.TripayAPIKey), nil
 	case "midtrans":
@@ -133,10 +133,10 @@ func (s *APITesterService) Send(ctx context.Context, provider, method, path, bod
 	}
 	// Basic auth untuk provider yang memakainya (konvensi API masing-masing).
 	if provider == "midtrans" {
-		headers["Authorization"] = "Basic " + basicAuth(s.Env.MidtransServerKey + ":")
+		headers["Authorization"] = "Basic " + basicAuth(s.Env.MidtransServerKey+":")
 		secrets = append(secrets, headers["Authorization"])
 	} else if provider == "xendit" {
-		headers["Authorization"] = "Basic " + basicAuth(s.Env.XenditSecretKey + ":")
+		headers["Authorization"] = "Basic " + basicAuth(s.Env.XenditSecretKey+":")
 		secrets = append(secrets, headers["Authorization"])
 	}
 

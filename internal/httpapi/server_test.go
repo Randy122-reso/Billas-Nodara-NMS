@@ -33,21 +33,21 @@ func testEnv(dbPath string) *config.Env {
 		QrisStaticUniqueCode: true,
 		QrisDynamicPoster:    true, PosterBrand: "R.NET WIFI",
 		PosterShowNMID: true, PosterShowBase: true, PosterShowUnique: true,
-		PosterLogo:        "/assets/rnet.svg",
-		QrisFixedCodeMin:  1,
-		QrisFixedCodeMax:  999,
-		QrisQuarantineDays: 90,
-		QrisClaimEnabled:  true,
-		CronGraceIsolirDays: 3,
-		ServiceGuaranteeDays: 3,
-		WifiPasswordLen:      8,
-		WifiAllowedSSIDs:     []string{"RTRWNET"},
-		WifiBrandName:        "RTRWNET",
-		PaymentFallbackChain: []string{"qris_static"},
+		PosterLogo:            "/assets/rnet.svg",
+		QrisFixedCodeMin:      1,
+		QrisFixedCodeMax:      999,
+		QrisQuarantineDays:    90,
+		QrisClaimEnabled:      true,
+		CronGraceIsolirDays:   3,
+		ServiceGuaranteeDays:  3,
+		WifiPasswordLen:       8,
+		WifiAllowedSSIDs:      []string{"RTRWNET"},
+		WifiBrandName:         "RTRWNET",
+		PaymentFallbackChain:  []string{"qris_static"},
 		PaymentDefaultGateway: "qris_static",
-		RetryIntervalSec:     60,
-		RetryMaxAttempts:     10,
-		RetryBackoffBaseS:    60,
+		RetryIntervalSec:      60,
+		RetryMaxAttempts:      10,
+		RetryBackoffBaseS:     60,
 		CronInvSec: map[string]int{"invoices": 86400, "isolir": 86400, "vouchers": 300,
 			"order_expire": 900, "invoice_expire": 900, "backup": 86400, "logs": 86400, "captive_sessions": 900},
 	}
@@ -70,7 +70,7 @@ func domainTestPayload() string {
 	add(&body, "60", "JAKARTA PUSAT")
 	add(&body, "61", "10110")
 	add(&body, "62", "0503Uji123")
-	return body + "6304" + crcTest(body + "6304")
+	return body + "6304" + crcTest(body+"6304")
 }
 
 func twoDigitTest(n int) string {
@@ -95,10 +95,10 @@ func crcTest(data string) string {
 
 // newTestServer membangun server HTTP uji lengkap.
 type testServer struct {
-	t    *testing.T
-	ts   *httptest.Server
-	svc  *domain.Service
-	env  *config.Env
+	t      *testing.T
+	ts     *httptest.Server
+	svc    *domain.Service
+	env    *config.Env
 	client *http.Client
 }
 

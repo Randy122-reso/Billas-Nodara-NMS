@@ -419,7 +419,7 @@ CREATE INDEX IF NOT EXISTS idx_retry_due
 CREATE TABLE IF NOT EXISTS sessions (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   token_hash TEXT NOT NULL UNIQUE,
-  user_type TEXT NOT NULL CHECK (user_type IN ('admin','viewer','customer')),
+  user_type TEXT NOT NULL CHECK (user_type IN ('admin','operator','viewer','customer')),
   user_id INTEGER NOT NULL,
   csrf_token_hash TEXT NOT NULL,
   ingress TEXT NOT NULL DEFAULT 'public' CHECK (ingress IN ('public','zerotier','lan','tailscale')),

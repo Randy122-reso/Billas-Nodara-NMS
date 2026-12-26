@@ -1188,11 +1188,11 @@ type ImportRow struct {
 
 // ImportResult laporan import.
 type ImportResult struct {
-	Total    int         `json:"total"`
-	Valid    int         `json:"valid"`
-	Gagal    int         `json:"gagal"`
-	Diterapkan int       `json:"diterapkan,omitempty"`
-	Rows     []ImportRow `json:"rows"`
+	Total      int         `json:"total"`
+	Valid      int         `json:"valid"`
+	Gagal      int         `json:"gagal"`
+	Diterapkan int         `json:"diterapkan,omitempty"`
+	Rows       []ImportRow `json:"rows"`
 }
 
 func (s *NodaraNodeService) parseImport(ctx context.Context, data []byte) ([]ImportRow, error) {

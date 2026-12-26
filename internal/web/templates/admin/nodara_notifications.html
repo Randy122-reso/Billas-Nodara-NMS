@@ -1,0 +1,38 @@
+{{/* admin/nodara_notifications.html: kanal dan outbox ter-mask (admin). */ -}}
+{{define "content"}}
+<div class="card">
+  <h1>Notifikasi</h1>
+  <p>Kanal v1.0: Telegram dan webhook generik dari env saat boot. Secret hanya di env, database menyimpan referensi, bukan secret.</p>
+</div>
+<div class="card">
+  <h2>Kanal</h2>
+  <div class="table-scroll"><table class="data">
+    <thead><tr><th>ID</th><th>Provider</th><th>Target (mask)</th><th>Aktif</th><th>Status Kirim</th><th>Uji</th></tr></thead>
+    <tbody>
+    {{range .Data.Channels}}
+      <tr>
+        <td>{{.ID}}</td><td>{{.Provider}}</td><td>{{.Target}}</td>
+        <td>{{if .IsActive}}ya{{else}}tidak{{end}}</td>
+        <td>{{.LastStat}} {{.LastError}}</td>
+        <td><form style="display:inline" method="post" action="/admin/nodara/notifications/test"><input type="hidden" name="_csrf" value="{{$.CSRFToken}}"><input type="hidden" name="channel_id" value="{{.ID}}"><button type="submit">uji</button></form></td>
+      </tr>
+    {{else}}
+      <tr><td colspan="6">Belum ada kanal — isi TELEGRAM_BOT_TOKEN/TELEGRAM_CHAT_ID atau NODARA_WEBHOOK_URL di env.</td></tr>
+    {{end}}
+    </tbody>
+  </table></div>
+</div>
+<div class="card">
+  <h2>Outbox (50 terakhir)</h2>
+  <div class="table-scroll"><table class="data">
+    <thead><tr><th>ID</th><th>Kanal</th><th>Dedup</th><th>Status</th><th>Percobaan</th><th>Jadwal</th><th>Terkirim</th></tr></thead>
+    <tbody>
+    {{range .Data.Outbox}}
+      <tr><td>{{.ID}}</td><td>{{.ChannelID}}</td><td><code>{{.DedupKey}}</code></td><td>{{.Status}}</td><td>{{.Attempts}}</td><td>{{.NextAt}}</td><td>{{.SentAt}}</td></tr>
+    {{else}}
+      <tr><td colspan="7">Outbox bersih.</td></tr>
+    {{end}}
+    </tbody>
+  </table></div>
+</div>
+{{end}}

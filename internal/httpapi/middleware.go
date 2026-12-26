@@ -295,3 +295,59 @@ func readFlash(r *http.Request) (string, string) {
 	}
 	return out["ok"], out["err"]
 }
+
+// guardNodaraRead flag Nodara ON + session admin/operator/viewer (kontrak
+// Bab 13: route baca Modul 11 untuk 3 role; pelanggan ditolak).
+func (h *Handler) guardNodaraRead(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if !h.Env.FeatureNodara {
+			h.nodaraForbidden(w, r, "Modul Nodara-NMS OFF (FEATURE_NODARA=false)")
+			return
+		}
+		sd := SessionOf(r)
+		if sd == nil || (sd.UserType != "admin" && sd.UserType != "operator" && sd.UserType != "viewer") {
+			if wantsJSON(r) {
+				writeJSONError(w, http.StatusUnauthorized, "unauthorized", "Login admin, operator, atau viewer wajib")
+			} else {
+				http.Redirect(w, r, "/admin/login", http.StatusSeeOther)
+			}
+			return
+		}
+		next.ServeHTTP(w, r)
+	})
+}
+
+// guardNodaraAdmin hanya admin (route tulis, export/import, notifikasi,
+// backup router, dan lisensi).
+func (h *Handler) guardNodaraAdmin(next http.Handler) http.Handler {
+	return h.guardNodaraRead(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if sd := SessionOf(r); sd == nil || sd.UserType != "admin" {
+			h.nodaraForbidden(w, r, "Hanya admin yang berkuasa di route ini (operator/viewer terbatas)")
+			return
+		}
+		next.ServeHTTP(w, r)
+	}))
+}
+
+// guardNodaraOperator admin atau operator: ping manual, link/lepas ONU, dan
+// reboot ONU berflag (kontrak Bab 13 dan keputusan tertutup #22).
+func (h *Handler) guardNodaraOperator(next http.Handler) http.Handler {
+	return h.guardNodaraRead(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if sd := SessionOf(r); sd == nil || (sd.UserType != "admin" && sd.UserType != "operator") {
+			h.nodaraForbidden(w, r, "Viewer tidak punya kuasa tulis Modul 11")
+			return
+		}
+		next.ServeHTTP(w, r)
+	}))
+}
+
+// nodaraForbidden jawaban 403 seragam JSON atau HTML.
+func (h *Handler) nodaraForbidden(w http.ResponseWriter, r *http.Request, msg string) {
+	if wantsJSON(r) {
+		writeJSONError(w, http.StatusForbidden, "forbidden", msg)
+		return
+	}
+	d := h.basePage(r, "Terlarang")
+	d.Data = map[string]any{"Status": http.StatusForbidden, "Message": msg}
+	h.render(w, r, http.StatusForbidden, "public/error.html", d)
+}

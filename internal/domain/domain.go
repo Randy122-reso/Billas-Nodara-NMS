@@ -81,14 +81,14 @@ func NewService(db *store.DB, env *config.Env) *Service {
 	s.Burst = &BurstService{c2}
 	s.Simulator = &SimulatorService{c2}
 	s.APITester = &APITesterService{c2}
-	s.Nodara = &NodaraService{c2}
+	s.Nodara = &NodaraService{Core: c2}
 	s.Notify = &NotifyService{c2}
 	s.NodaraNodes = &NodaraNodeService{c2}
-	s.Telemetry = &TelemetryService{c2}
-	s.OLTs = &OLTService{c2}
-	s.Endpoints = &EndpointService{c2}
-	s.Backups = &RouterBackupService{c2}
-	s.License = &LicenseService{c2}
+	s.Telemetry = &TelemetryService{Core: c2}
+	s.OLTs = &OLTService{Core: c2}
+	s.Endpoints = &EndpointService{Core: c2}
+	s.Backups = &RouterBackupService{Core: c2}
+	s.License = &LicenseService{Core: c2}
 	s.Hub = newSSEHub(env.NodaraSSEMaxClients)
 	return s
 }

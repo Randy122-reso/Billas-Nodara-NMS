@@ -1,0 +1,47 @@
+{{/* admin/nodara_devices.html: kartu perangkat per router (Bab 15.2). */ -}}
+{{define "content"}}
+<div class="card">
+  <h1>Perangkat</h1>
+  <p>Resource, WAN, dan ping situs dari kolektor telemetri. Data basi berlabel jujur.</p>
+  {{if not .Data.PingOn}}<div class="flash err">FEATURE_MONITORING_PING=false — ping situs dan ping manual nonaktif.</div>{{end}}
+</div>
+<div class="card">
+  <div class="table-scroll"><table class="data">
+    <thead><tr><th>Router</th><th>CPU</th><th>RAM</th><th>Uptime</th><th>Versi</th><th>Board</th><th>WAN DL/UL</th><th>Telemetri</th><th>Ping Situs</th></tr></thead>
+    <tbody>
+    {{range .Data.Devices}}
+      <tr>
+        <td>{{.RouterID}}</td>
+        <td>{{.CPUPct}}%</td>
+        <td>{{.RAMFreeBytes}} / {{.RAMTotalBytes}} byte</td>
+        <td>{{.UptimeSec}} dtk</td>
+        <td>{{.Version}}</td>
+        <td>{{.Board}}</td>
+        <td>{{.WANDownBps}} / {{.WANUpBps}} bps</td>
+        <td>{{if .Stale}}<span class="badge warn">basi</span>{{else}}<span class="badge ok">segar</span>{{end}}</td>
+        <td>
+          {{range .PingSites}}{{.Nama}}: {{if .Online}}{{.LatencyMs}} ms{{else}}offline{{end}} · {{end}}
+        </td>
+      </tr>
+    {{else}}
+      <tr><td colspan="9">Belum ada router aktif atau telemetri belum berjalan.</td></tr>
+    {{end}}
+    </tbody>
+  </table></div>
+</div>
+<div class="card">
+  <h2>Ping manual</h2>
+  {{if .Data.PingOn}}
+  <form method="post" action="/admin/nodara/ping">
+    <input type="hidden" name="_csrf" value="{{.CSRFToken}}">
+    <label>Router ID <input type="number" name="router_id" min="1" required></label>
+    <label>Target (IP atau hostname) <input type="text" name="target" required></label>
+    <label>Count <input type="number" name="count" min="1" max="5" value="2"></label>
+    <button type="submit">Ping dari router</button>
+  </form>
+  <p><a href="/admin/nodara/bw-daily?router_id=1">Riwayat trafik WAN harian (JSON)</a></p>
+  {{else}}
+  <p>Ping dinonaktifkan lewat flag.</p>
+  {{end}}
+</div>
+{{end}}

@@ -216,12 +216,12 @@ func warnings(in CalcInput, up, down DirectionResult) []Warning {
 func ResultID(in CalcInput) string {
 	m := map[string]any{
 		"service_type":   in.ServiceType,
-		"upload":          map[string]any{"max_kbps": in.Upload.MaxKbps, "burst_ratio_pct": in.Upload.BurstRatioPct},
-		"download":        map[string]any{"max_kbps": in.Download.MaxKbps, "burst_ratio_pct": in.Download.BurstRatioPct},
-		"threshold_pct":   in.ThresholdPct,
-		"limit_at_pct":    in.LimitAtPct,
-		"burst_time_sec":  in.BurstTimeSec,
-		"priority":        in.Priority,
+		"upload":         map[string]any{"max_kbps": in.Upload.MaxKbps, "burst_ratio_pct": in.Upload.BurstRatioPct},
+		"download":       map[string]any{"max_kbps": in.Download.MaxKbps, "burst_ratio_pct": in.Download.BurstRatioPct},
+		"threshold_pct":  in.ThresholdPct,
+		"limit_at_pct":   in.LimitAtPct,
+		"burst_time_sec": in.BurstTimeSec,
+		"priority":       in.Priority,
 	}
 	if in.SnippetName != "" {
 		m["snippet_name"] = in.SnippetName

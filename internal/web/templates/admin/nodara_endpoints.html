@@ -1,0 +1,44 @@
+{{/* admin/nodara_endpoints.html: klien IP statis. */ -}}
+{{define "content"}}
+<div class="card">
+  <h1>Klien IP Statis</h1>
+  <p>Endpoint tidak masuk denominator ODP dan tidak mengubah warna node (keputusan tertutup).</p>
+  {{if not .Data.StaticOn}}<div class="flash err">FEATURE_STATIC_ENDPOINTS=false.</div>
+  {{else if not .Data.PingOn}}<div class="flash err">Ping mati — status dari counter queue berlabel tanpa ping.</div>{{end}}
+</div>
+<div class="card">
+  <div class="table-scroll"><table class="data">
+    <thead><tr><th>ID</th><th>Nama</th><th>IP</th><th>Router</th><th>Queue</th><th>Status</th><th>Latensi</th><th>Gagal</th><th>Label</th><th>Aksi</th></tr></thead>
+    <tbody>
+    {{range .Data.Endpoints}}
+      <tr>
+        <td>{{.ID}}</td><td>{{.Name}}</td><td>{{.IPAddress}}</td><td>{{.RouterID}}</td>
+        <td>{{.QueueName}}</td>
+        <td>{{if .Online}}<span class="badge ok">online</span>{{else}}<span class="badge warn">offline</span>{{end}}</td>
+        <td>{{if .LatencyMs}}{{.LatencyMs}} ms{{else}}—{{end}}</td>
+        <td>{{.FailCount}}</td>
+        <td>{{.Label}}</td>
+        <td><form style="display:inline" method="post" action="/admin/nodara/endpoints/{{.ID}}/delete"><input type="hidden" name="_csrf" value="{{$.CSRFToken}}"><button type="submit">hapus</button></form></td>
+      </tr>
+    {{else}}
+      <tr><td colspan="10">Belum ada endpoint.</td></tr>
+    {{end}}
+    </tbody>
+  </table></div>
+</div>
+<div class="card">
+  <h2>Tambah / ubah endpoint</h2>
+  <form method="post" action="/admin/nodara/endpoints">
+    <input type="hidden" name="_csrf" value="{{.CSRFToken}}">
+    <label>ID (isi untuk ubah) <input type="number" name="id" min="1"></label>
+    <label>Nama <input type="text" name="name" required></label>
+    <label>IP <input type="text" name="ip_address" required></label>
+    <label>Router ID <input type="number" name="router_id" min="1" required></label>
+    <label>Customer ID (opsional) <input type="number" name="customer_id" min="1"></label>
+    <label>Nama queue (untuk rate tanpa ping) <input type="text" name="queue_name"></label>
+    <label>Label <input type="text" name="label"></label>
+    <label>Catatan <input type="text" name="note"></label>
+    <button type="submit">Simpan endpoint</button>
+  </form>
+</div>
+{{end}}

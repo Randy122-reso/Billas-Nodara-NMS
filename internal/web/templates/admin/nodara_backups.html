@@ -1,0 +1,49 @@
+{{/* admin/nodara_backups.html: backup konfigurasi RouterOS (admin). */ -}}
+{{define "content"}}
+<div class="card">
+  <h1>Backup RouterOS</h1>
+  <p>File adalah export tanpa secret: restore mengembalikan konfigurasi tanpa password, secret diisi ulang manual. Tidak ada route restore di v1.0.</p>
+  <p>Folder simpan: <code>{{.Data.Dir}}</code></p>
+</div>
+<div class="card">
+  <h2>Jalankan backup sekarang</h2>
+  <form method="post" action="/admin/nodara/router-backups/run">
+    <input type="hidden" name="_csrf" value="{{.CSRFToken}}">
+    <label>Router ID <input type="number" name="router_id" min="1" required></label>
+    <button type="submit">Backup manual</button>
+  </form>
+</div>
+<div class="card">
+  <h2>Jadwal per router</h2>
+  <form method="post" action="/admin/nodara/router-backups/schedule">
+    <input type="hidden" name="_csrf" value="{{.CSRFToken}}">
+    <label>Router ID <input type="number" name="router_id" min="1" required></label>
+    <label>Jadwal <select name="backup_schedule"><option value="off">off</option><option value="daily">daily</option><option value="weekly">weekly</option></select></label>
+    <label>Jam (HH:MM) <input type="text" name="backup_time" value="02:30"></label>
+    <label>Hari (0=Minggu..6=Sabtu) <input type="number" name="backup_weekday" min="0" max="6" value="1"></label>
+    <label>Retensi <input type="number" name="backup_retain_count" min="1" max="365" value="14"></label>
+    <button type="submit">Simpan jadwal</button>
+  </form>
+</div>
+<div class="card">
+  <div class="table-scroll"><table class="data">
+    <thead><tr><th>ID</th><th>Router</th><th>File</th><th>Ukuran</th><th>SHA256</th><th>Pemicu</th><th>Status</th><th>Mulai</th><th>Aksi</th></tr></thead>
+    <tbody>
+    {{range .Data.Backups}}
+      <tr>
+        <td>{{.ID}}</td><td>{{.RouterID}}</td><td>{{.Filename}}</td><td>{{.SizeBytes}}</td>
+        <td><code>{{printf "%.16s" .SHA256}}…</code></td>
+        <td>{{.TriggerKind}}</td><td>{{.Status}}{{if .ErrorMasked}} ({{.ErrorMasked}}){{end}}</td>
+        <td>{{.StartedAt}}</td>
+        <td>
+          {{if eq .Status "success"}}<a href="/admin/nodara/router-backups/{{.ID}}/download">unduh</a> · {{end}}
+          <form style="display:inline" method="post" action="/admin/nodara/router-backups/{{.ID}}/delete"><input type="hidden" name="_csrf" value="{{$.CSRFToken}}"><button type="submit">hapus</button></form>
+        </td>
+      </tr>
+    {{else}}
+      <tr><td colspan="9">Belum ada backup.</td></tr>
+    {{end}}
+    </tbody>
+  </table></div>
+</div>
+{{end}}

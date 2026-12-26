@@ -24,6 +24,7 @@ import (
 	"github.com/Randy122-reso/Billas-Nodara-NMS/internal/config"
 	"github.com/Randy122-reso/Billas-Nodara-NMS/internal/domain"
 	"github.com/Randy122-reso/Billas-Nodara-NMS/internal/httpapi"
+	"github.com/Randy122-reso/Billas-Nodara-NMS/internal/monitoring"
 	"github.com/Randy122-reso/Billas-Nodara-NMS/internal/qris"
 	"github.com/Randy122-reso/Billas-Nodara-NMS/internal/session"
 	"github.com/Randy122-reso/Billas-Nodara-NMS/internal/store"
@@ -159,6 +160,43 @@ func runServe() error {
 		}()
 	}
 
+	// Kolektor Modul 11: telemetri, walk OLT, dan ping endpoint statis dengan
+	// interval env masing-masing (kontrak 12.11). Ticker cron tetap untuk
+	// task bisnis; kolektor jalan tersendiri agar 10 detik telemetri tercapai.
+	if env.FeatureNodara && env.WorkerEnabled {
+		collectors := func() {
+			if env.FeatureTelemetry && env.NodaraRESTPass != "" {
+				_, _ = dom.Telemetry.PollAll(ctx)
+			}
+			if env.FeatureOLTSNMP {
+				_, _ = dom.OLTs.PollAll(ctx)
+			}
+			if env.FeatureStaticEndpoints {
+				_ = dom.Endpoints.PingAll(ctx)
+			}
+			dom.Nodara.RefreshEngine(ctx)
+			if _, err := dom.Notify.DispatchOutbox(ctx, 20); err != nil {
+				logger.Printf("notify outbox: %v", err)
+			}
+		}
+		go func() {
+			tel := time.Duration(env.TelemetryPollSec) * time.Second
+			if tel <= 0 {
+				tel = 10 * time.Second
+			}
+			t := time.NewTicker(tel)
+			defer t.Stop()
+			for {
+				collectors()
+				select {
+				case <-ctx.Done():
+					return
+				case <-t.C:
+				}
+			}
+		}()
+	}
+
 	// Cron ticker internal (opsional; produksi memakai RouterOS Scheduler).
 	if env.CronEnabled && env.CronTicker {
 		go func() {
@@ -201,6 +239,8 @@ func runServe() error {
 	case <-stop:
 		logger.Printf("shutdown bersih dimulai")
 	}
+	// Flush akumulasi bw_daily saat shutdown bersih (kontrak 12.11).
+	dom.Telemetry.FlushAllWAN()
 	cancel()
 	shCtx, shCancel := context.WithTimeout(context.Background(), 9*time.Second)
 	defer shCancel()
@@ -423,21 +463,127 @@ func runRestoreCheck(args []string) error {
 	return nil
 }
 
-// Subcommand Modul 11 — implementasi menyusul di fase monitoring (Bab 19
-// fase 13-19); pesan jujur alih-alih diam. Dipasang saat fase 13 selesai.
+// Subcommand Modul 11 (kontrak CLI 12.11): ringkasan ter-mask, payload dan
+// secret tidak pernah dicetak.
 
+// runNodaraPollOnce membaca sesi dan secret semua router aktif 1 kali dan
+// mencetak ringkasan ter-mask tanpa menulis presence.
 func runNodaraPollOnce() error {
-	return errors.New("nodara-poll-once: Modul 11 belum aktif di build ini (fase 13-19)")
+	env, _, dom, err := openCore(false)
+	if err != nil {
+		return err
+	}
+	_ = env
+	routers, err := dom.Routers.List(context.Background())
+	if err != nil {
+		return err
+	}
+	okCount, failCount := 0, 0
+	for _, r := range routers {
+		if !r.IsActive {
+			continue
+		}
+		sessions, errS := dom.Nodara.PeekSessions(context.Background(), r.ID)
+		secrets, errK := dom.Nodara.PeekSecrets(context.Background(), r.ID)
+		if errS != nil || errK != nil {
+			fmt.Printf("router %s: error ter-mask (REST tidak terbaca)\n", r.Name)
+			failCount++
+			continue
+		}
+		unmapped := 0
+		var one int64
+		for _, s := range sessions {
+			if err := dom.DB.Read.QueryRow(`SELECT 1 FROM customers WHERE lower(pppoe_username)=? AND router_id=?`,
+				strings.ToLower(s.Name), r.ID).Scan(&one); err != nil {
+				unmapped++
+			}
+		}
+		fmt.Printf("router %s: sesi aktif %d, secret %d, belum terpetakan %d, REST ok\n",
+			r.Name, len(sessions), len(secrets), unmapped)
+		okCount++
+	}
+	fmt.Printf("nodara-poll-once selesai: %d ok, %d gagal\n", okCount, failCount)
+	return nil
 }
 
+// runOLTPollOnce walk OLT aktif 1 kali tanpa menulis onu_devices: nama OLT,
+// profil dan label verifikasi, jumlah ONU, status SNMP ok atau error ter-mask.
 func runOLTPollOnce(args []string) error {
-	return errors.New("olt-poll-once: Modul 11 belum aktif di build ini (fase 13-19)")
+	_, _, dom, err := openCore(false)
+	if err != nil {
+		return err
+	}
+	fs := flag.NewFlagSet("olt-poll-once", flag.ExitOnError)
+	oltID := fs.Int64("olt", 0, "ID OLT (0 = semua OLT aktif)")
+	fs.Parse(args)
+	olts, err := dom.OLTs.List(context.Background())
+	if err != nil {
+		return err
+	}
+	okCount, failCount := 0, 0
+	for _, o := range olts {
+		if !o.IsActive || (*oltID != 0 && o.ID != *oltID) {
+			continue
+		}
+		readings, werr := dom.OLTs.PeekWalk(context.Background(), o.ID)
+		prof := monitoring.MergeProfile(monitoring.BuiltinProfiles()[o.ProfileKey], o.CustomOIDJSON)
+		label := monitoring.ProfileDisplayLabel(prof)
+		if werr != nil {
+			fmt.Printf("OLT %s: profil %s, error ter-mask\n", o.Name, label)
+			failCount++
+			continue
+		}
+		online := 0
+		for _, rd := range readings {
+			if rd.Online {
+				online++
+			}
+		}
+		fmt.Printf("OLT %s: profil %s, ONU terbaca %d, online %d, SNMP ok\n",
+			o.Name, label, len(readings), online)
+		okCount++
+	}
+	fmt.Printf("olt-poll-once selesai: %d ok, %d gagal (tidak menulis onu_devices)\n", okCount, failCount)
+	return nil
 }
 
+// runRouterBackupRun menjalankan 1 backup manual lewat service yang sama
+// dengan UI, menghormati flag dan mutex, mencetak nama file dan SHA256.
 func runRouterBackupRun(args []string) error {
-	return errors.New("router-backup-run: Modul 11 belum aktif di build ini (fase 13-19)")
+	_, _, dom, err := openCore(false)
+	if err != nil {
+		return err
+	}
+	fs := flag.NewFlagSet("router-backup-run", flag.ExitOnError)
+	routerID := fs.Int64("router", 0, "ID router (wajib)")
+	fs.Parse(args)
+	if *routerID == 0 {
+		return errors.New("router-backup-run wajib --router ID")
+	}
+	b, err := dom.Backups.Run(context.Background(), *routerID, "cli", 0, "cli")
+	if err != nil {
+		return err
+	}
+	fmt.Printf("backup sukses: %s (%d byte) sha256=%s\n", b.Filename, b.SizeBytes, b.SHA256)
+	return nil
 }
 
+// runLicenseStatus mencetak App ID, status lisensi, tier, kuota, dan masa
+// berlaku. Payload utuh dan tanda tangan tidak pernah dicetak.
 func runLicenseStatus() error {
-	return errors.New("license-status: Modul 11 belum aktif di build ini (fase 13-19)")
+	_, _, dom, err := openCore(false)
+	if err != nil {
+		return err
+	}
+	st := dom.License.Status(context.Background())
+	fmt.Printf("app_id=%s status=%s tier=%s max_routers=%s max_olts=%s expires_at=%s\n",
+		st.AppID, st.Status, st.Tier, kuotaStr(st.MaxRouters), kuotaStr(st.MaxOLTs), st.ExpiresAt)
+	return nil
+}
+
+func kuotaStr(p *int64) string {
+	if p == nil {
+		return "tanpa_batas"
+	}
+	return strconv.FormatInt(*p, 10)
 }

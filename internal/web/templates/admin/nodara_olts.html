@@ -1,0 +1,53 @@
+{{/* admin/nodara_olts.html: daftar OLT + form tambah (Bab 15.2). */ -}}
+{{define "content"}}
+<div class="card">
+  <h1>Perangkat OLT</h1>
+  <p>Profil berlabel verifikasi jujur: label terverifikasi hanya untuk profil dengan fixture walk nyata di repo test (keputusan tertutup #25).</p>
+  {{if not .Data.SNMPOn}}<div class="flash err">FEATURE_OLT_SNMP=false — walk, scan, dan diag nonaktif.</div>{{end}}
+</div>
+<div class="card">
+  <div class="table-scroll"><table class="data">
+    <thead><tr><th>ID</th><th>Nama</th><th>Host</th><th>Router</th><th>Profil</th><th>ONU</th><th>Sukses Terakhir</th><th>Error</th><th>Aksi</th></tr></thead>
+    <tbody>
+    {{range .Data.OLTs}}
+      <tr>
+        <td>{{.ID}}</td><td>{{.Name}}</td><td>{{.Host}}</td><td>{{.RouterID}}</td>
+        <td>{{.ProfileLabel}}</td><td>{{.LastONUCount}}</td>
+        <td>{{.LastSuccessAt}}</td><td>{{.LastError}}</td>
+        <td>
+          <a href="/admin/nodara/olts/{{.ID}}">detail</a>
+          {{if $.Data.SNMPOn}}
+          · <form style="display:inline" method="post" action="/admin/nodara/olts/{{.ID}}/test"><input type="hidden" name="_csrf" value="{{$.CSRFToken}}"><button type="submit">test</button></form>
+          · <form style="display:inline" method="post" action="/admin/nodara/olts/{{.ID}}/scan"><input type="hidden" name="_csrf" value="{{$.CSRFToken}}"><button type="submit">scan</button></form>
+          · <form style="display:inline" method="post" action="/admin/nodara/olts/{{.ID}}/diag"><input type="hidden" name="_csrf" value="{{$.CSRFToken}}"><button type="submit">diag</button></form>
+          · <form style="display:inline" method="post" action="/admin/nodara/olts/{{.ID}}/poll-now"><input type="hidden" name="_csrf" value="{{$.CSRFToken}}"><button type="submit">poll-now</button></form>
+          {{end}}
+          · <form style="display:inline" method="post" action="/admin/nodara/olts/{{.ID}}/delete"><input type="hidden" name="_csrf" value="{{$.CSRFToken}}"><button type="submit">hapus</button></form>
+        </td>
+      </tr>
+    {{else}}
+      <tr><td colspan="9">Belum ada OLT terdaftar.</td></tr>
+    {{end}}
+    </tbody>
+  </table></div>
+</div>
+<div class="card">
+  <h2>Tambah / ubah OLT</h2>
+  <form method="post" action="/admin/nodara/olts">
+    <input type="hidden" name="_csrf" value="{{.CSRFToken}}">
+    <label>ID (isi untuk ubah, kosong untuk baru) <input type="number" name="id" min="1"></label>
+    <label>Router ID <input type="number" name="router_id" min="1" required></label>
+    <label>Nama <input type="text" name="name" required></label>
+    <label>Host <input type="text" name="host" required></label>
+    <label>Port SNMP <input type="number" name="snmp_port" value="161" min="1" max="65535"></label>
+    <label>Versi <select name="snmp_version"><option value="v2c">v2c</option><option value="v1">v1</option></select></label>
+    <label>Profil <select name="profile_key">{{range $k, $p := .Data.Profiles}}<option value="{{$k}}">{{$k}}</option>{{end}}</select></label>
+    <label>custom_oid_json <input type="text" name="custom_oid_json" placeholder='{"sn":"1.3.6...","reboot_oid":"1.3.6..."}'></label>
+    <label>Community baca (wajib untuk baru; tidak pernah tampil kembali) <input type="password" name="community_read"></label>
+    <label>Community tulis (opsional; untuk reboot ONU) <input type="password" name="community_write"></label>
+    <label>Interval poll detik (15-3600, kosong = default) <input type="number" name="poll_interval_sec" min="15" max="3600"></label>
+    <button type="submit">Simpan OLT</button>
+  </form>
+  <p><strong>Deepscan</strong> untuk menyusun custom_oid_json hanya lewat tombol di detail OLT, dibatasi waktu dan OID (kontrak §12.11).</p>
+</div>
+{{end}}

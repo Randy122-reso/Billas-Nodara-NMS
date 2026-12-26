@@ -1,0 +1,38 @@
+{{/* admin/nodara_nodes.html: topologi dan node (baca + form admin). */ -}}
+{{define "content"}}
+<div class="card">
+  <h1>Node Topologi</h1>
+  <p>Hierarki tertutup OLT → PON → ODC → ODP. Node beranak dan berisi pelanggan tidak bisa dihapus.</p>
+</div>
+<div class="card">
+  <div class="table-scroll"><table class="data">
+    <thead><tr><th>ID</th><th>Tipe</th><th>Nama</th><th>Kode Tampil</th><th>Wilayah</th><th>Status</th><th>Eligible</th><th>Online</th><th>Offline</th><th>Kepastian</th><th>Aksi</th></tr></thead>
+    <tbody>
+    {{range .Data.Nodes}}
+      <tr>
+        <td>{{.ID}}</td><td>{{.Type}}</td><td>{{.Nama}}</td><td>{{.KodeTampil}}</td><td>{{.Wilayah}}</td>
+        <td>{{.Status}}</td><td>{{.Eligible}}</td><td>{{.Online}}</td><td>{{.Offline}}</td><td>{{.Certainty}}</td>
+        <td><form style="display:inline" method="post" action="/admin/nodara/nodes/{{.ID}}/delete"><input type="hidden" name="_csrf" value="{{$.CSRFToken}}"><button type="submit">hapus</button></form></td>
+      </tr>
+    {{else}}
+      <tr><td colspan="11">Belum ada node — buat OLT dulu.</td></tr>
+    {{end}}
+    </tbody>
+  </table></div>
+</div>
+<div class="card">
+  <h2>Buat / ubah node</h2>
+  <form method="post" action="/admin/nodara/nodes">
+    <input type="hidden" name="_csrf" value="{{.CSRFToken}}">
+    <label>Aksi <select name="action"><option value="create">create</option><option value="update">update</option></select></label>
+    <label>ID node (untuk update) <input type="number" name="id" min="1"></label>
+    <label>Router ID <input type="number" name="router_id" min="1"></label>
+    <label>Parent ID (0 = akar) <input type="number" name="parent_id" min="0" value="0"></label>
+    <label>Tipe <select name="type"><option value="olt">olt</option><option value="pon">pon</option><option value="odc">odc</option><option value="odp">odp</option></select></label>
+    <label>Nama <input type="text" name="nama" required></label>
+    <label>Wilayah <input type="text" name="wilayah"></label>
+    <label>Koordinat (paste lat,lng atau URL peta) <input type="text" name="koordinat"></label>
+    <button type="submit">Simpan node</button>
+  </form>
+</div>
+{{end}}

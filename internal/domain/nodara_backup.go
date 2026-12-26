@@ -50,7 +50,7 @@ func (s *RouterBackupService) Run(ctx context.Context, routerID int64, trigger s
 
 	// Baris running lebih tua dari 15 menit ditandai gagal (timeout proses).
 	_, _ = s.DB.Write.Exec(`UPDATE router_backups SET status='failed', error_masked='timeout proses backup',
-		finished_at=? WHERE status='running' AND started_at < ?`,
+                finished_at=? WHERE status='running' AND started_at < ?`,
 		support.NowStr(), support.FormatWaktu(time.Now().Add(-15*time.Minute)))
 	var running int64
 	if err := s.DB.Read.QueryRowContext(ctx,
@@ -81,8 +81,8 @@ func (s *RouterBackupService) Run(ctx context.Context, routerID int64, trigger s
 	now := support.NowStr()
 	filename := fmt.Sprintf("billas-%d-%s.rsc", routerID, support.Now().Format("20060102-150405"))
 	res, err := s.DB.Write.ExecContext(ctx, `INSERT INTO router_backups
-		(router_id, filename, trigger_kind, status, started_at, created_by)
-		VALUES(?,?,?,?,?,?)`, routerID, filename, trigger, "running", now, nullID(actorID))
+                (router_id, filename, trigger_kind, status, started_at, created_by)
+                VALUES(?,?,?,?,?,?)`, routerID, filename, trigger, "running", now, nullID(actorID))
 	if err != nil {
 		return nil, err
 	}
@@ -92,7 +92,7 @@ func (s *RouterBackupService) Run(ctx context.Context, routerID int64, trigger s
 		_, _ = s.DB.Write.Exec(`UPDATE router_backups SET status='failed', error_masked=?, finished_at=? WHERE id=?`,
 			masked, support.NowStr(), rowID)
 		_, _ = s.DB.Write.Exec(`INSERT INTO nodara_events (router_id, jenis, severity, pesan, created_at)
-			VALUES(?, 'router_backup_gagal', 'warning', ?, ?)`, routerID, masked, support.NowStr())
+                        VALUES(?, 'router_backup_gagal', 'warning', ?, ?)`, routerID, masked, support.NowStr())
 		_ = s.S.Audit.Write(ctx, nil, "admin", actorID, ActNodaraBackupFailed, "router_backup", rowID,
 			fmt.Sprintf(`{"router_id":%d,"alasan":%q}`, routerID, masked), ip)
 		rb := &RouterBackup{ID: rowID, RouterID: routerID, Filename: filename, Status: "failed", ErrorMasked: masked}
@@ -149,12 +149,12 @@ func (s *RouterBackupService) Run(ctx context.Context, routerID int64, trigger s
 	sha := support.SHA256Hex(string(data))
 
 	if _, err := s.DB.Write.Exec(`UPDATE router_backups SET status='success', size_bytes=?, sha256=?,
-		finished_at=?, error_masked=? WHERE id=?`,
+                finished_at=?, error_masked=? WHERE id=?`,
 		len(data), sha, support.NowStr(), strings.TrimPrefix(cleanNote, "; "), rowID); err != nil {
 		return fail("status backup tidak bisa ditulis")
 	}
 	_, _ = s.DB.Write.Exec(`INSERT INTO nodara_events (router_id, jenis, severity, pesan, created_at)
-		VALUES(?, 'router_backup_sukses', 'info', ?, ?)`,
+                VALUES(?, 'router_backup_sukses', 'info', ?, ?)`,
 		routerID, fmt.Sprintf("Backup konfigurasi sukses: %s (%d byte)", filename, len(data)), support.NowStr())
 	_ = s.S.Audit.Write(ctx, nil, "admin", actorID, ActNodaraBackupCreated, "router_backup", rowID,
 		fmt.Sprintf(`{"router_id":%d,"file":%q,"size":%d}`, routerID, filename, len(data)), ip)
@@ -170,7 +170,7 @@ func (s *RouterBackupService) applyRetention(ctx context.Context, routerID int64
 		keep = 14
 	}
 	rows, err := s.DB.Read.QueryContext(ctx, `SELECT id, filename FROM router_backups
-		WHERE router_id=? AND status='success' ORDER BY started_at DESC`, routerID)
+                WHERE router_id=? AND status='success' ORDER BY started_at DESC`, routerID)
 	if err != nil {
 		return
 	}
@@ -199,7 +199,7 @@ func (s *RouterBackupService) applyRetention(ctx context.Context, routerID int64
 // List backup 1 router (data ringkas, tanpa isi file).
 func (s *RouterBackupService) List(ctx context.Context, routerID int64) ([]RouterBackup, error) {
 	q := `SELECT id, router_id, filename, size_bytes, sha256, trigger_kind, status, error_masked,
-		started_at, finished_at FROM router_backups WHERE deleted_at IS NULL`
+                started_at, finished_at FROM router_backups WHERE deleted_at IS NULL`
 	args := []any{}
 	if routerID > 0 {
 		q += ` AND router_id=?`
@@ -256,7 +256,7 @@ func (s *RouterBackupService) Delete(ctx context.Context, backupID, actorID int6
 func (s *RouterBackupService) CleanupExpired(ctx context.Context) (int64, error) {
 	cut := support.FormatWaktu(support.Now().AddDate(0, 0, -90))
 	res, err := s.DB.Write.ExecContext(ctx, `DELETE FROM router_backups WHERE status IN ('failed','missing')
-		AND started_at < ?`, cut)
+                AND started_at < ?`, cut)
 	if err != nil {
 		return 0, err
 	}
@@ -310,7 +310,7 @@ func (s *RouterBackupService) UpdateSchedule(ctx context.Context, routerID int64
 		return &ErrDitolak{Alasan: "retensi wajib 1 sampai 365"}
 	}
 	if _, err := s.DB.Write.ExecContext(ctx, `UPDATE routers SET backup_schedule=?, backup_time=?,
-		backup_weekday=?, backup_retain_count=?, updated_at=? WHERE id=?`,
+                backup_weekday=?, backup_retain_count=?, updated_at=? WHERE id=?`,
 		schedule, backupTime, weekday, retain, support.NowStr(), routerID); err != nil {
 		return err
 	}

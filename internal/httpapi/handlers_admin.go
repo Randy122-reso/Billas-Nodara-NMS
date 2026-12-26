@@ -44,7 +44,9 @@ func (h *Handler) handleAdminLogin(w http.ResponseWriter, r *http.Request) {
 	}
 	ing := IngressOf(r)
 	ip := ClientIPOf(r)
-	token, _, _, err := h.Sessions.Create(r.Context(), "admin", u.ID, string(ing), ip, r.UserAgent(), h.sessionTTL(ing))
+	// UserType session = role user (admin/operator/viewer). Sebelumnya hardcode
+	// "admin" membuat operator/viewer lolos guard billing (bug role Bab 13).
+	token, _, _, err := h.Sessions.Create(r.Context(), u.Role, u.ID, string(ing), ip, r.UserAgent(), h.sessionTTL(ing))
 	if err != nil {
 		h.logError(r, err.Error())
 		h.setFlash(w, "err", "Login gagal, coba lagi")

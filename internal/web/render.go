@@ -81,6 +81,13 @@ func NewRenderer(brand, wifiBrand string) (*Renderer, error) {
 		"admin/qris_reconciliation.html", "admin/settings.html", "admin/users.html",
 		"admin/burst.html", "admin/burst_journal.html",
 		"admin/simulator.html", "admin/api_tester.html",
+		// Modul 11 Nodara-NMS (Bab 15.2).
+		"admin/nodara.html", "admin/nodara_nodes.html", "admin/nodara_customers.html",
+		"admin/nodara_customer_detail.html", "admin/nodara_events.html",
+		"admin/nodara_devices.html", "admin/nodara_olts.html", "admin/nodara_olt_detail.html",
+		"admin/nodara_onus.html", "admin/nodara_onu_detail.html", "admin/nodara_endpoints.html",
+		"admin/nodara_backups.html", "admin/nodara_license.html",
+		"admin/nodara_notifications.html", "admin/nodara_import.html", "admin/nodara_scan.html",
 		"wifi/portal.html", "wifi/payment.html", "wifi/voucher.html",
 		"public/error.html",
 	}

@@ -313,9 +313,9 @@ func (s *TelemetryService) flushWANIfNeeded(routerID int64, now time.Time) {
 		return
 	}
 	_, _ = s.DB.Write.Exec(`INSERT INTO bw_daily (router_id, interface_name, tanggal, rx_bytes, tx_bytes, updated_at)
-		VALUES(?,?,?,?,?,?)
-		ON CONFLICT(router_id, interface_name, tanggal) DO UPDATE SET
-		rx_bytes=rx_bytes+excluded.rx_bytes, tx_bytes=tx_bytes+excluded.tx_bytes, updated_at=excluded.updated_at`,
+                VALUES(?,?,?,?,?,?)
+                ON CONFLICT(router_id, interface_name, tanggal) DO UPDATE SET
+                rx_bytes=rx_bytes+excluded.rx_bytes, tx_bytes=tx_bytes+excluded.tx_bytes, updated_at=excluded.updated_at`,
 		routerID, ifName, tanggal, rx, tx, support.NowStr())
 }
 
@@ -416,7 +416,7 @@ func (s *TelemetryService) markBroken(routerID int64, st *telState) {
 	st.mu.Unlock()
 	if first {
 		_, _ = s.DB.Write.Exec(`INSERT INTO nodara_events (router_id, jenis, severity, pesan, created_at)
-			VALUES(?, 'telemetry_putus', 'warning', ?, ?)`,
+                        VALUES(?, 'telemetry_putus', 'warning', ?, ?)`,
 			routerID, "Telemetri API gagal — rate dan resource basi berlabel, presence tidak berubah", support.NowStr())
 		_, _ = s.DB.Write.Exec(`UPDATE routers SET telemetry_last_error='gagal' WHERE id=?`, routerID)
 	}
@@ -425,7 +425,7 @@ func (s *TelemetryService) markBroken(routerID int64, st *telState) {
 // markRecovered menutup episode basi dengan event telemetry_pulih 1 kali.
 func (s *TelemetryService) markRecovered(routerID int64) {
 	_, _ = s.DB.Write.Exec(`INSERT INTO nodara_events (router_id, jenis, severity, pesan, created_at)
-		VALUES(?, 'telemetry_pulih', 'info', ?, ?)`,
+                VALUES(?, 'telemetry_pulih', 'info', ?, ?)`,
 		routerID, "Telemetri pulih — baseline counter baru dibentuk", support.NowStr())
 	_, _ = s.DB.Write.Exec(`UPDATE routers SET telemetry_last_error='' WHERE id=?`, routerID)
 	if s.S == nil || s.S.Hub == nil {

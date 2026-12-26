@@ -48,7 +48,7 @@ func (s *LicenseService) Status(ctx context.Context) LicenseStatus {
 	var appID, tier, payload, signature sql.NullString
 	var expires sql.NullString
 	err := s.DB.Read.QueryRowContext(ctx, `SELECT app_id, tier, payload_json, signature, expires_at
-		FROM app_license WHERE id=1`).
+                FROM app_license WHERE id=1`).
 		Scan(&appID, &tier, &payload, &signature, &expires)
 	if err != nil || appID.String == "" || payload.String == "" {
 		return out
@@ -125,8 +125,8 @@ func (s *LicenseService) Activate(ctx context.Context, payloadJSON, signature st
 		return &ErrDitolak{Alasan: "lisensi ditolak — payload atau tanda tangan tidak valid"}
 	}
 	_, err = s.DB.Write.ExecContext(ctx, `UPDATE app_license SET app_id=?, tier=?, max_routers=?,
-		max_olts=?, payload_json=?, signature=?, expires_at=?, activated_by=?, activated_at=?, updated_at=?
-		WHERE id=1`,
+                max_olts=?, payload_json=?, signature=?, expires_at=?, activated_by=?, activated_at=?, updated_at=?
+                WHERE id=1`,
 		p.AppID, p.Tier, nullID(deref(p.MaxRouter)), nullID(deref(p.MaxOLT)), payloadJSON, signature,
 		p.ExpiresAt, nullID(actorID), support.NowStr(), support.NowStr())
 	if err != nil {

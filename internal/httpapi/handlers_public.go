@@ -32,6 +32,14 @@ func (h *Handler) handleReady(w http.ResponseWriter, r *http.Request) {
 		BurstCalc      string            `json:"burstcalc"`
 		BurstCalcApply string            `json:"burstcalc_apply"`
 		ZeroTierRemote string            `json:"zerotier_remote"`
+		Nodara         string            `json:"nodara"`
+		Telemetry      string            `json:"telemetry"`
+		OLTSNMP        string            `json:"olt_snmp"`
+		StaticEndpoint string            `json:"static_endpoints"`
+		ONUReboot      string            `json:"onu_reboot"`
+		RouterBackup   string            `json:"router_backup"`
+		License        string            `json:"license"`
+		MonitoringDemo string            `json:"monitoring_demo"`
 	}
 	resp := ready{
 		Gateways:   map[string]string{},
@@ -72,6 +80,23 @@ func (h *Handler) handleReady(w http.ResponseWriter, r *http.Request) {
 	if h.Env.FeatureZeroTier {
 		resp.ZeroTierRemote = "test_unverified"
 	}
+
+	// Status Modul 11 (Lampiran A.1): on/off/not_configured/stale dan flag
+	// on/off; semuanya status konfigurasi dan tidak membuat /ready gagal.
+	resp.Nodara = mapOnOff(h.Env.FeatureNodara)
+	resp.Telemetry = mapOnOffNotCfg(h.Env.FeatureTelemetry, h.Env.NodaraRESTPass != "")
+	resp.OLTSNMP = mapOnOffNotCfg(h.Env.FeatureOLTSNMP, h.hasActiveOLT())
+	resp.StaticEndpoint = mapOnOffNotCfg(h.Env.FeatureStaticEndpoints, h.hasActiveEndpoint())
+	resp.ONUReboot = mapOnOff(h.Env.FeatureONUReboot)
+	resp.RouterBackup = mapOnOff(h.Env.FeatureRouterBackup)
+	resp.License = "off"
+	if h.Env.FeatureLicense {
+		resp.License = "not_configured"
+		if st := h.Dom.License.Status(r.Context()); st.Status == "active" || st.Status == "expired" {
+			resp.License = st.Status
+		}
+	}
+	resp.MonitoringDemo = mapOnOff(h.Env.MonitoringDemo)
 
 	resp.Gateways["tripay"] = cfgOrNot(h.Env.TripayPrivateKey != "")
 	resp.Gateways["midtrans"] = cfgOrNot(h.Env.MidtransServerKey != "")
@@ -257,4 +282,29 @@ func nullStrJSON(ns sql.NullString) any {
 		return ns.String
 	}
 	return nil
+}
+
+// mapOnOffNotCfg on/off dengan kondisi konfigurasi terisi (not_configured).
+func mapOnOffNotCfg(on, configured bool) string {
+	if !on {
+		return "off"
+	}
+	if !configured {
+		return "not_configured"
+	}
+	return "on"
+}
+
+// hasActiveOLT true bila ada OLT aktif terdaftar.
+func (h *Handler) hasActiveOLT() bool {
+	var n int64
+	_ = h.DB.Read.QueryRow(`SELECT COUNT(*) FROM olts WHERE deleted_at IS NULL AND is_active=1`).Scan(&n)
+	return n > 0
+}
+
+// hasActiveEndpoint true bila ada endpoint statis aktif terdaftar.
+func (h *Handler) hasActiveEndpoint() bool {
+	var n int64
+	_ = h.DB.Read.QueryRow(`SELECT COUNT(*) FROM monitored_endpoints WHERE deleted_at IS NULL AND is_active=1`).Scan(&n)
+	return n > 0
 }

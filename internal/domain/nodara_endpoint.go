@@ -54,8 +54,8 @@ type EndpointForm struct {
 // List endpoint aktif.
 func (s *EndpointService) List(ctx context.Context) ([]Endpoint, error) {
 	rows, err := s.DB.Read.QueryContext(ctx, `SELECT id, router_id, customer_id, odp_id, name, ip_address,
-		queue_name, label, note, wilayah, wilayah_manual, lat, lng, online, fail_count, latency_ms, is_active
-		FROM monitored_endpoints WHERE deleted_at IS NULL ORDER BY id`)
+                queue_name, label, note, wilayah, wilayah_manual, lat, lng, online, fail_count, latency_ms, is_active
+                FROM monitored_endpoints WHERE deleted_at IS NULL ORDER BY id`)
 	if err != nil {
 		return nil, err
 	}
@@ -125,9 +125,9 @@ func (s *EndpointService) Create(ctx context.Context, f EndpointForm, actorID in
 	}
 	now := support.NowStr()
 	res, err := s.DB.Write.ExecContext(ctx, `INSERT INTO monitored_endpoints
-		(router_id, customer_id, odp_id, name, ip_address, queue_name, label, note, wilayah,
-		 is_active, created_at, updated_at)
-		VALUES(?,?,?,?,?,?,?,?,?,?,?,?)`,
+                (router_id, customer_id, odp_id, name, ip_address, queue_name, label, note, wilayah,
+                 is_active, created_at, updated_at)
+                VALUES(?,?,?,?,?,?,?,?,?,?,?,?)`,
 		f.RouterID, nullID(f.CustomerID), nullID(f.ODPID), f.Name, f.IPAddress, f.QueueName,
 		f.Label, f.Note, f.Wilayah, boolInt(f.IsActive), now, now)
 	if err != nil {
@@ -146,8 +146,8 @@ func (s *EndpointService) Update(ctx context.Context, id int64, f EndpointForm, 
 		return err
 	}
 	_, err := s.DB.Write.ExecContext(ctx, `UPDATE monitored_endpoints SET router_id=?, customer_id=?,
-		odp_id=?, name=?, ip_address=?, queue_name=?, label=?, note=?, wilayah=?, is_active=?, updated_at=?
-		WHERE id=? AND deleted_at IS NULL`,
+                odp_id=?, name=?, ip_address=?, queue_name=?, label=?, note=?, wilayah=?, is_active=?, updated_at=?
+                WHERE id=? AND deleted_at IS NULL`,
 		f.RouterID, nullID(f.CustomerID), nullID(f.ODPID), f.Name, f.IPAddress, f.QueueName,
 		f.Label, f.Note, f.Wilayah, boolInt(f.IsActive), support.NowStr(), id)
 	if err != nil {
@@ -163,7 +163,7 @@ func (s *EndpointService) Update(ctx context.Context, id int64, f EndpointForm, 
 func (s *EndpointService) Delete(ctx context.Context, id, actorID int64, ip string) error {
 	now := support.NowStr()
 	if _, err := s.DB.Write.ExecContext(ctx, `UPDATE monitored_endpoints SET deleted_at=?, is_active=0,
-		updated_at=? WHERE id=? AND deleted_at IS NULL`, now, now, id); err != nil {
+                updated_at=? WHERE id=? AND deleted_at IS NULL`, now, now, id); err != nil {
 		return err
 	}
 	_ = s.S.Audit.Write(ctx, nil, "admin", actorID, ActNodaraEndpointDeleted, "endpoint", id, `{"soft_delete":true}`, ip)
@@ -192,7 +192,7 @@ func (s *EndpointService) Point(ctx context.Context, id int64, lat, lng float64,
 		manualInt = 1
 	}
 	if _, err := s.DB.Write.ExecContext(ctx, `UPDATE monitored_endpoints SET lat=?, lng=?,
-		wilayah=?, wilayah_manual=?, updated_at=? WHERE id=? AND deleted_at IS NULL`,
+                wilayah=?, wilayah_manual=?, updated_at=? WHERE id=? AND deleted_at IS NULL`,
 		lat, lng, use, manualInt, support.NowStr(), id); err != nil {
 		return err
 	}
@@ -292,8 +292,8 @@ func (s *EndpointService) pingBatch(ctx context.Context, batch []Endpoint) {
 				lat = nil
 			}
 			if _, err := tx.ExecContext(ctx, `UPDATE monitored_endpoints SET online=1, fail_count=?,
-				latency_ms=?, last_ping_at=?, last_online_at=CASE WHEN online=0 THEN ? ELSE last_online_at END,
-				updated_at=? WHERE id=?`, fail, lat, now, now, now, e.ID); err != nil {
+                                latency_ms=?, last_ping_at=?, last_online_at=CASE WHEN online=0 THEN ? ELSE last_online_at END,
+                                updated_at=? WHERE id=?`, fail, lat, now, now, now, e.ID); err != nil {
 				continue
 			}
 			if wasOffline {
@@ -307,7 +307,7 @@ func (s *EndpointService) pingBatch(ctx context.Context, batch []Endpoint) {
 			}
 			if fail >= 2 && e.Online {
 				if _, err := tx.ExecContext(ctx, `UPDATE monitored_endpoints SET online=0, fail_count=?,
-					last_ping_at=?, last_offline_at=?, updated_at=? WHERE id=?`,
+                                        last_ping_at=?, last_offline_at=?, updated_at=? WHERE id=?`,
 					fail, now, now, now, e.ID); err != nil {
 					continue
 				}
@@ -316,12 +316,12 @@ func (s *EndpointService) pingBatch(ctx context.Context, batch []Endpoint) {
 			} else if fail >= 2 && !e.Online {
 				// Tetap offline: update counter dan waktu saja.
 				if _, err := tx.ExecContext(ctx, `UPDATE monitored_endpoints SET fail_count=?,
-					last_ping_at=?, updated_at=? WHERE id=?`, fail, now, now, e.ID); err != nil {
+                                        last_ping_at=?, updated_at=? WHERE id=?`, fail, now, now, e.ID); err != nil {
 					continue
 				}
 			} else {
 				if _, err := tx.ExecContext(ctx, `UPDATE monitored_endpoints SET fail_count=?,
-					last_ping_at=?, updated_at=? WHERE id=?`, fail, now, now, e.ID); err != nil {
+                                        last_ping_at=?, updated_at=? WHERE id=?`, fail, now, now, e.ID); err != nil {
 					continue
 				}
 			}
@@ -368,8 +368,8 @@ func (s *EndpointService) insertEndpointEvent(ctx context.Context, e Endpoint, j
 		return
 	}
 	_, _ = s.DB.Write.ExecContext(ctx, `INSERT INTO nodara_events
-		(router_id, endpoint_id, customer_id, jenis, severity, pesan, created_at)
-		VALUES(?,?,?,?,?,?,?)`,
+                (router_id, endpoint_id, customer_id, jenis, severity, pesan, created_at)
+                VALUES(?,?,?,?,?,?,?)`,
 		e.RouterID, nullID(e.ID), nullID(e.CustomerID), jenis, severity, pesan, support.NowStr())
 	if s.S != nil && s.S.Hub != nil {
 		s.S.Hub.Broadcast("endpoint", map[string]any{"endpoint_id": e.ID, "jenis": jenis, "at": support.NowStr()})

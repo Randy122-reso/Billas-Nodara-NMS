@@ -182,12 +182,12 @@ func (s *NodaraService) RefreshEngine(ctx context.Context) {
 
 	type nodeRow struct {
 		ID, RouterID, ParentID int64
-		Type, Nama, Kode      string
-		Wilayah               string
-		Lat, Lng              *float64
-		old                   nodeStateRow
-		hasOld                bool
-		perawatan             bool
+		Type, Nama, Kode       string
+		Wilayah                string
+		Lat, Lng               *float64
+		old                    nodeStateRow
+		hasOld                 bool
+		perawatan              bool
 	}
 	rows, err := s.DB.Read.QueryContext(ctx, `SELECT n.id, n.router_id, COALESCE(n.parent_id,0), n.type, n.nama,
 		COALESCE(n.kode_tampil,''), COALESCE(n.wilayah,''), n.lat, n.lng
@@ -338,14 +338,14 @@ func (s *NodaraService) RefreshEngine(ctx context.Context) {
 	today := support.HariIni()
 	type custRow struct {
 		id, odpID, routerID int64
-		status, name       string
-		ikut, secretEnable int
-		missed             int
-		guarantee          sql.NullString
-		online             bool
-		offlineSince       time.Time
-		hasOffline         bool
-		onu                *onuLink
+		status, name        string
+		ikut, secretEnable  int
+		missed              int
+		guarantee           sql.NullString
+		online              bool
+		offlineSince        time.Time
+		hasOffline          bool
+		onu                 *onuLink
 	}
 	crows, err := s.DB.Read.QueryContext(ctx, `SELECT id, full_name, status, COALESCE(odp_id,0), COALESCE(router_id,0),
 		ikut_hitung, secret_enabled, secret_missed_syncs, service_guaranteed_until FROM customers
@@ -583,14 +583,14 @@ func (s *NodaraService) RefreshEngine(ctx context.Context) {
 }
 
 type nodeStateRow struct {
-	nodeID                                  int64
-	status                                  string
-	eligible, online, offline, persen       int
-	burst                                   bool
-	certainty                               string
-	onuOff, onuOn, onuUnknown               int
-	candidateSince, downSince               sql.NullString
-	episodeKey                              string
+	nodeID                            int64
+	status                            string
+	eligible, online, offline, persen int
+	burst                             bool
+	certainty                         string
+	onuOff, onuOn, onuUnknown         int
+	candidateSince, downSince         sql.NullString
+	episodeKey                        string
 }
 
 func (s *NodaraService) writeNodeStateIfChanged(ctx context.Context, hasOld bool, old, nw nodeStateRow) {
@@ -622,47 +622,47 @@ func (s *NodaraService) writeNodeStateIfChanged(ctx context.Context, hasOld bool
 // -----------------------------------------------------------------------------
 
 type snapNode struct {
-	ID                int64    `json:"id"`
-	Type              string   `json:"type"`
-	ParentID          *int64   `json:"parent_id"`
-	Nama              string   `json:"nama"`
-	KodeTampil        string   `json:"kode_tampil"`
-	Wilayah           string   `json:"wilayah"`
-	Lat               *float64 `json:"lat"`
-	Lng               *float64 `json:"lng"`
-	Status            string   `json:"status"`
-	Eligible          int      `json:"eligible"`
-	Online            int      `json:"online"`
-	Offline           int      `json:"offline"`
-	PersenOffline     int      `json:"persen_offline"`
-	Burst             bool     `json:"burst"`
-	Kandidat          bool     `json:"kandidat"`
-	Perawatan         bool     `json:"perawatan"`
-	Certainty         string   `json:"certainty"`
-	OnuOfflineElig    int      `json:"onu_offline_eligible"`
-	OnuOnlineElig     int      `json:"onu_online_eligible"`
-	OnuUnknownElig    int      `json:"onu_unknown_eligible"`
-}
-
-type snapCustomer struct {
 	ID             int64    `json:"id"`
+	Type           string   `json:"type"`
+	ParentID       *int64   `json:"parent_id"`
 	Nama           string   `json:"nama"`
-	PPPoEUsername  string   `json:"pppoe_username"`
-	ODPID          *int64   `json:"odp_id"`
+	KodeTampil     string   `json:"kode_tampil"`
 	Wilayah        string   `json:"wilayah"`
 	Lat            *float64 `json:"lat"`
 	Lng            *float64 `json:"lng"`
-	Online         bool     `json:"online"`
-	SessionCount   int      `json:"session_count"`
-	Eligible       bool     `json:"eligible"`
-	Label          string   `json:"label"`
-	MonitorLabel   string   `json:"monitor_label"`
-	RateDownBps    int64    `json:"rate_down_bps"`
-	RateUpBps      int64    `json:"rate_up_bps"`
-	ONUID          *int64   `json:"onu_id"`
-	ONUStatus      string   `json:"onu_status"`
-	RxDbm          *float64 `json:"rx_dbm"`
-	SebabOffline   string   `json:"sebab_offline"`
+	Status         string   `json:"status"`
+	Eligible       int      `json:"eligible"`
+	Online         int      `json:"online"`
+	Offline        int      `json:"offline"`
+	PersenOffline  int      `json:"persen_offline"`
+	Burst          bool     `json:"burst"`
+	Kandidat       bool     `json:"kandidat"`
+	Perawatan      bool     `json:"perawatan"`
+	Certainty      string   `json:"certainty"`
+	OnuOfflineElig int      `json:"onu_offline_eligible"`
+	OnuOnlineElig  int      `json:"onu_online_eligible"`
+	OnuUnknownElig int      `json:"onu_unknown_eligible"`
+}
+
+type snapCustomer struct {
+	ID            int64    `json:"id"`
+	Nama          string   `json:"nama"`
+	PPPoEUsername string   `json:"pppoe_username"`
+	ODPID         *int64   `json:"odp_id"`
+	Wilayah       string   `json:"wilayah"`
+	Lat           *float64 `json:"lat"`
+	Lng           *float64 `json:"lng"`
+	Online        bool     `json:"online"`
+	SessionCount  int      `json:"session_count"`
+	Eligible      bool     `json:"eligible"`
+	Label         string   `json:"label"`
+	MonitorLabel  string   `json:"monitor_label"`
+	RateDownBps   int64    `json:"rate_down_bps"`
+	RateUpBps     int64    `json:"rate_up_bps"`
+	ONUID         *int64   `json:"onu_id"`
+	ONUStatus     string   `json:"onu_status"`
+	RxDbm         *float64 `json:"rx_dbm"`
+	SebabOffline  string   `json:"sebab_offline"`
 }
 
 type snapPingSite struct {
@@ -673,58 +673,58 @@ type snapPingSite struct {
 }
 
 type snapDevice struct {
-	RouterID        int64          `json:"router_id"`
-	Nama            string         `json:"nama"`
-	CPUPct          int            `json:"cpu_pct"`
-	RAMFreeBytes    int64          `json:"ram_free_bytes"`
-	RAMTotalBytes   int64          `json:"ram_total_bytes"`
-	UptimeSec       int64          `json:"uptime_sec"`
-	Version         string         `json:"version"`
-	Board           string         `json:"board"`
-	WANInterface    string         `json:"wan_interface"`
-	WANDownBps      int64          `json:"wan_down_bps"`
-	WANUpBps        int64          `json:"wan_up_bps"`
-	TelemetryStale  bool           `json:"telemetry_stale"`
-	PingSites       []snapPingSite `json:"ping_sites"`
+	RouterID       int64          `json:"router_id"`
+	Nama           string         `json:"nama"`
+	CPUPct         int            `json:"cpu_pct"`
+	RAMFreeBytes   int64          `json:"ram_free_bytes"`
+	RAMTotalBytes  int64          `json:"ram_total_bytes"`
+	UptimeSec      int64          `json:"uptime_sec"`
+	Version        string         `json:"version"`
+	Board          string         `json:"board"`
+	WANInterface   string         `json:"wan_interface"`
+	WANDownBps     int64          `json:"wan_down_bps"`
+	WANUpBps       int64          `json:"wan_up_bps"`
+	TelemetryStale bool           `json:"telemetry_stale"`
+	PingSites      []snapPingSite `json:"ping_sites"`
 }
 
 type snapOLT struct {
-	ID             int64  `json:"id"`
-	RouterID       int64  `json:"router_id"`
-	Nama           string `json:"nama"`
-	ProfileKey     string `json:"profile_key"`
-	ProfileVerified bool  `json:"profile_verified"`
-	ONUTotal       int    `json:"onu_total"`
-	ONUOnline      int    `json:"onu_online"`
-	Stale          bool   `json:"stale"`
+	ID              int64  `json:"id"`
+	RouterID        int64  `json:"router_id"`
+	Nama            string `json:"nama"`
+	ProfileKey      string `json:"profile_key"`
+	ProfileVerified bool   `json:"profile_verified"`
+	ONUTotal        int    `json:"onu_total"`
+	ONUOnline       int    `json:"onu_online"`
+	Stale           bool   `json:"stale"`
 }
 
 type snapEndpoint struct {
-	ID           int64    `json:"id"`
-	RouterID     int64    `json:"router_id"`
-	Nama         string   `json:"nama"`
-	IPAddress    string   `json:"ip_address"`
-	ODPID        *int64   `json:"odp_id"`
-	Lat          *float64 `json:"lat"`
-	Lng          *float64 `json:"lng"`
-	Online       bool     `json:"online"`
-	LatencyMs    *int64   `json:"latency_ms"`
-	RateDownBps  int64    `json:"rate_down_bps"`
-	RateUpBps    int64    `json:"rate_up_bps"`
-	Label        string   `json:"label"`
+	ID          int64    `json:"id"`
+	RouterID    int64    `json:"router_id"`
+	Nama        string   `json:"nama"`
+	IPAddress   string   `json:"ip_address"`
+	ODPID       *int64   `json:"odp_id"`
+	Lat         *float64 `json:"lat"`
+	Lng         *float64 `json:"lng"`
+	Online      bool     `json:"online"`
+	LatencyMs   *int64   `json:"latency_ms"`
+	RateDownBps int64    `json:"rate_down_bps"`
+	RateUpBps   int64    `json:"rate_up_bps"`
+	Label       string   `json:"label"`
 }
 
 type NodaraSnapshot struct {
-	GeneratedAt   string          `json:"generated_at"`
-	PollInterval  int             `json:"poll_interval_sec"`
-	DataAgeSec    int             `json:"data_age_sec"`
-	Stale         bool            `json:"stale"`
-	Demo          bool            `json:"demo"`
-	Nodes         []snapNode      `json:"nodes"`
-	Customers     []snapCustomer  `json:"customers"`
-	Devices       []snapDevice    `json:"devices"`
-	OLTs          []snapOLT       `json:"olts"`
-	Endpoints     []snapEndpoint  `json:"endpoints"`
+	GeneratedAt  string         `json:"generated_at"`
+	PollInterval int            `json:"poll_interval_sec"`
+	DataAgeSec   int            `json:"data_age_sec"`
+	Stale        bool           `json:"stale"`
+	Demo         bool           `json:"demo"`
+	Nodes        []snapNode     `json:"nodes"`
+	Customers    []snapCustomer `json:"customers"`
+	Devices      []snapDevice   `json:"devices"`
+	OLTs         []snapOLT      `json:"olts"`
+	Endpoints    []snapEndpoint `json:"endpoints"`
 }
 
 // SnapshotData membangun snapshot dari database + state memori telemetri.
@@ -1118,4 +1118,69 @@ func sortedNodeIDs(m map[int64]bool) []int64 {
 	}
 	sort.Slice(out, func(i, j int) bool { return out[i] < out[j] })
 	return out
+}
+
+// demoSnapshotData snapshot sintetis deterministik untuk MONITORING_DEMO=true
+// (hanya non-produksi; production guard menolak boot). Tidak ada penulisan
+// database: presence, event, ONU, endpoint, bw_daily, outbox, dan audit
+// monitoring tetap bersih. Mentitik/assign node tetap dari database biasa.
+func (s *NodaraService) demoSnapshotData(now time.Time) *NodaraSnapshot {
+	// Status bergantian deterministik per menit supaya UI bisa dipandu tanpa
+	// perangkat, tetapi tidak pernah menulis apa pun.
+	bucket := now.Minute() % 3
+	online := bucket != 0 // menit 0: 1 dari 3 offline; menit lain semua online
+	snap := &NodaraSnapshot{
+		GeneratedAt:  support.FormatWaktu(now),
+		PollInterval: s.Env.NodaraPollActiveSec,
+		DataAgeSec:   2,
+		Stale:        false,
+		Demo:         true,
+		Nodes:        []snapNode{},
+		Customers:    []snapCustomer{},
+		Devices:      []snapDevice{},
+		OLTs:         []snapOLT{},
+		Endpoints:    []snapEndpoint{},
+	}
+	odp := snapNode{
+		ID: 1, Type: "odp", Nama: "ODP Demo Utama", KodeTampil: "ODP-DEMO-01",
+		Wilayah: "Demo", Status: "hijau", Eligible: 3, Online: 3, Offline: 0,
+		Certainty: "dugaan",
+	}
+	if !online {
+		odp.Status = "kuning"
+		odp.Online = 2
+		odp.Offline = 1
+		odp.PersenOffline = 33
+	}
+	snap.Nodes = append(snap.Nodes, odp)
+	names := []string{"demo-1", "demo-2", "demo-3"}
+	for i, u := range names {
+		c := snapCustomer{
+			ID: int64(i + 1), Nama: "Pelanggan Demo " + u, PPPoEUsername: u,
+			Online: true, SessionCount: 1, Eligible: true,
+		}
+		if !online && i == 0 {
+			c.Online = false
+			c.SebabOffline = SebabOffline("", "", false)
+		}
+		if s.S != nil && s.S.Telemetry != nil {
+			c.RateDownBps, c.RateUpBps = 0, 0
+		}
+		snap.Customers = append(snap.Customers, c)
+	}
+	snap.Devices = append(snap.Devices, snapDevice{
+		RouterID: 1, Nama: "Router Demo", CPUPct: 10,
+		RAMFreeBytes: 512 << 20, RAMTotalBytes: 1 << 30,
+		UptimeSec: 86400, Version: "7.23", Board: "RB5009",
+		WANInterface: "ether1", PingSites: []snapPingSite{},
+	})
+	snap.OLTs = append(snap.OLTs, snapOLT{
+		ID: 1, RouterID: 1, Nama: "OLT Demo", ProfileKey: "hsgq-epon",
+		ProfileVerified: false, ONUTotal: 3, ONUOnline: 3, Stale: false,
+	})
+	snap.Endpoints = append(snap.Endpoints, snapEndpoint{
+		ID: 1, RouterID: 1, Nama: "Kantor Demo", IPAddress: "192.168.10.50",
+		Online: true, Label: "statis", LatencyMs: &[]int64{3}[0],
+	})
+	return snap
 }

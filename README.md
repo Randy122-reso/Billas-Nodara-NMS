@@ -17,7 +17,7 @@ Mengikuti dokumen rencana `Billas-Go-V1-5-Rencana-Pengembangan-Terpadu.md` rev 1
 | BurstCalc | `internal/burst`, `internal/domain/burst.go` | kalkulator, preset, snippet 7 jenis, apply/restore berpagar, drift, journal |
 | Simulator + API tester | `internal/domain/simulator.go`, `apitester.go` | default OFF + production guard |
 | ZeroTier guard | `internal/httpapi/ingress.go` | default OFF, klasifikasi CIDR+host, cookie `billas_session_zt` |
-| Monitoring Nodara-NMS | `internal/monitoring`, `internal/domain/nodara_*` | presence REST, mesin status ODP, event, outbox notifikasi, snapshot + SSE |
+| Monitoring Nodara-NMS | `internal/monitoring`, `internal/domain/nodara_*` | presence REST, telemetri counter→rate, walk OLT/ONU SNMP, endpoint statis, backup router, lisensi, mesin status ODP, event, outbox notifikasi, snapshot + SSE, 51 route + role viewer/operator |
 | Deploy | `docker/`, `docker-compose.yml`, `deploy/mikrotik/` | image scratch + varian debug Alpine, contoh .rsc tanpa secret |
 
 ## Quickstart
@@ -42,15 +42,18 @@ cp .env.example .env
 
 # 6. Operasional
 ./billas backup                    # VACUUM INTO WAL-safe ke /data/backups/
-./billas cron-run                  # jalankan 10 task cron sekali
+./billas cron-run                  # jalankan 11 task cron sekali (10 kontrak + nodara_collectors)
 ./billas qris-inspect '<payload>'  # tag 01/53/59, NMID ter-mask, CRC
 ./billas qris-assign-fixed-codes --dry-run
 ./billas restore-check --db /data/backups/billas-20261225-020000.db
 ```
 
-Subcommand Modul 11 (`nodara-poll-once`, `olt-poll-once`, `router-backup-run`,
-`license-status`) aktif setelah kredensial `NODARA_REST_PASS` (user read-only
-`nodara-read`) dan/atau OLT terdaftar.
+Subcommand Modul 11 aktif sesuai kredensial/flag (ringkasan ter-mask, tanpa
+secret dicetak): `nodara-poll-once` (sesi+secret semua router, tanpa menulis
+presence; butuh `NODARA_REST_PASS`), `olt-poll-once --olt ID` (walk tanpa
+menulis `onu_devices`, label profil jujur), `router-backup-run --router ID`
+(hanya saat `FEATURE_ROUTER_BACKUP=true` + password backup tersimpan),
+`license-status` (App ID, status, tier, kuota, masa berlaku).
 
 ## Fitur flag (keadaan rilis)
 
@@ -63,6 +66,12 @@ Subcommand Modul 11 (`nodara-poll-once`, `olt-poll-once`, `router-backup-run`,
 | `FEATURE_ZEROTIER_REMOTE` | **false** | Modul 10 (allowlist CIDR + host pin) |
 | `FEATURE_ONU_REBOOT` / `FEATURE_ROUTER_BACKUP` / `FEATURE_LICENSE` | **false** | tulisan perangkat / lisensi |
 | `FEATURE_NODARA` | true | Modul 11; kolektor diam bila `NODARA_REST_PASS` kosong (`/ready` `not_configured`) |
+| `FEATURE_TELEMETRY` / `FEATURE_OLT_SNMP` / `FEATURE_STATIC_ENDPOINTS` / `FEATURE_MONITORING_PING` | true | kolektor telemetri / walk OLT / klien IP statis / ping situs+manual |
+| `LICENSE_HMAC_SECRET` | kosong | secret HMAC aktivasi lisensi; wajib terisi bila `FEATURE_LICENSE=true` |
+
+`/ready` melaporkan status Modul 11 (Lampiran A.1): `nodara`, `telemetry`,
+`olt_snmp`, `static_endpoints`, `onu_reboot`, `router_backup`, `license`,
+`monitoring_demo` — status konfigurasi dan tidak pernah membuat `/ready` gagal.
 
 Monitoring tidak pernah mengubah uang; tulisan perangkat hanya reboot ONU dan
 backup RouterOS — keduanya berflag OFF, berkredensial terpisah, dan teraudit.
@@ -77,8 +86,8 @@ docker compose logs -f billas
 
 - Image produksi **scratch** (multi-arch amd64+arm64), debug **Alpine** sama binary.
 - Rollback: kembali ke image tag sebelumnya dengan database dan env yang sama (Bab 23.3).
-- CI `.github/workflows/build-push.yml` (vet+test, push GHCR saat tag `v*`) —
-  tambahkan ke repo secara manual bila belum ada (integrasi chat tanpa scope workflow).
+- CI `.github/workflows/build-push.yml` sudah di `main` (commit `74a1c91`):
+  vet+test, push GHCR saat tag `v*`. Run build pertama menunggu trigger.
 - Contoh konfigurasi router: `deploy/mikrotik/nodara-read.rsc` (user read-only
   `nodara-read`) dan `deploy/mikrotik/monitoring-firewall.rsc` (SNMP/FTP hanya dari
   container). Ganti password/IP contoh sebelum dipakai.
@@ -99,16 +108,38 @@ backup, rekonsiliasi sejak backup).
 ## Monitoring Nodara-NMS (aktivasi)
 
 1. Buat user read-only di router dari `deploy/mikrotik/nodara-read.rsc`.
-2. Isi `NODARA_REST_PASS` (user `nodara-read`), restart; `/ready` melapor `nodara`.
+2. Isi `NODARA_REST_PASS` (user `nodara-read`), restart; `/ready` melapor `nodara`
+   dan `telemetry` (telemetri memakai kredensial yang sama via API binary).
 3. Mentitik dari atas: OLT → PON → ODC → ODP, assign pelanggan per ODP, cek
    denominator tiap ODP, **baru** nyalakan notifikasi (Telegram/webhook).
-4. Banner data basi muncul saat polling gagal — status tidak pernah berubah oleh
-   polling gagal (kontrak §12.11).
+4. Daftarkan OLT di `/admin/nodara/olts` (community baca; tulis hanya untuk
+   reboot ONU berflag), pilih profil, `test` → `scan` → (bila perlu) `deepscan`
+   untuk menyusun `custom_oid_json`; label profil jujur: terverifikasi hanya
+   untuk profil dengan fixture walk nyata di repo test, sisanya belum
+   terverifikasi (GPON tidak diklaim didukung).
+5. Klien IP statis di `/admin/nodara/endpoints` — tidak masuk denominator ODP;
+   tanpa ping (`FEATURE_MONITORING_PING=false`) status dari counter queue
+   berlabel tanpa ping.
+6. Backup RouterOS (`FEATURE_ROUTER_BACKUP=true`): export tanpa secret, unduh
+   FTP pasif, SHA256, retensi per router; **restore mengembalikan konfigurasi
+   tanpa password — secret diisi ulang manual**; tidak ada route restore di v1.0.
+7. Lisensi opsional (`FEATURE_LICENSE=true` + `LICENSE_HMAC_SECRET`): aktivasi
+   HMAC di `/admin/nodara/license`; kedaluwarsa tidak mematikan billing atau
+   monitoring existing, yang tertahan hanya penambahan router/OLT baru.
+8. Banner data basi muncul saat polling gagal — status tidak pernah berubah oleh
+   polling gagal (kontrak §12.11). Role teknisi: `viewer` baca Modul 11 saja,
+   `operator` tambah ping manual, link/lepas ONU, reboot ONU berflag; billing,
+   backup router, dan lisensi tetap 403 untuk keduanya.
+
+Skema database v2 (`user_version=2`): tabel `sessions` dibangun ulang additif
+agar CHECK `user_type` mengizinkan role `operator`; migrate idempotent.
 
 ## Testing
 
 ```bash
-go test ./...    # unit + integrasi; lihat bukti per fase di docs/STATUS-IMPLEMENTASI.md
+go build ./...   # 1 binary
+go vet ./...     # bersih
+go test ./...    # unit + integrasi; bukti per fase di docs/STATUS-IMPLEMENTASI.md
 ```
 
 Spike perangkat nyata (RouterOS API lab, REST `nodara-read`, OLT SNMP walk, QRIS

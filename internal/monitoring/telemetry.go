@@ -48,14 +48,14 @@ type TelemetrySnapshot struct {
 
 // PingResult hasil /ping RouterOS.
 type PingResult struct {
-	Sent      int64
-	Received  int64
-	LossPct   float64
-	AvgMs     float64
-	MinMs     float64
-	MaxMs     float64
-	RTTs      []float64
-	Status    string
+	Sent     int64
+	Received int64
+	LossPct  float64
+	AvgMs    float64
+	MinMs    float64
+	MaxMs    float64
+	RTTs     []float64
+	Status   string
 }
 
 // BinaryConn koneksi API binary read-only untuk telemetri (user nodara-read).

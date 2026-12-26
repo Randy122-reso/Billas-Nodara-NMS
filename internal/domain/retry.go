@@ -100,12 +100,12 @@ func (s *PaymentAccountService) DeactivateQrisUnique(ctx context.Context, custom
 
 // allocatePersistent algoritma alokasi akun persisten dan saldo (§12.4, D8),
 // di dalam transaksi webhook:
-// 1. balance_idr += amount; audit balance_credited.
-// 2. Selama ada invoice unpaid tertua dan balance >= base_amount: bayar (markPaid
-//    dengan paid_amount = base_amount — ambang alokasi base, bukan payable).
-// 3. Tanpa invoice unpaid dan balance >= harga paket: invoice prepaid, ulangi;
-//    maksimal 12 periode dalam 1 pembayaran.
-// 4. Sisa tetap saldo; saldo tidak pernah negatif.
+//  1. balance_idr += amount; audit balance_credited.
+//  2. Selama ada invoice unpaid tertua dan balance >= base_amount: bayar (markPaid
+//     dengan paid_amount = base_amount — ambang alokasi base, bukan payable).
+//  3. Tanpa invoice unpaid dan balance >= harga paket: invoice prepaid, ulangi;
+//     maksimal 12 periode dalam 1 pembayaran.
+//  4. Sisa tetap saldo; saldo tidak pernah negatif.
 func (s *PaymentAccountService) allocatePersistent(ctx context.Context, tx *sql.Tx, customerID, amount int64, provider, ref string) error {
 	now := support.NowStr()
 	if _, err := tx.ExecContext(ctx, `UPDATE customers SET balance_idr = balance_idr + ?, updated_at=?

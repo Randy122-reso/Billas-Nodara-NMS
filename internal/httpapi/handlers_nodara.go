@@ -35,12 +35,12 @@ func (h *Handler) handleNodara(w http.ResponseWriter, r *http.Request) {
 	d := h.basePage(r, "Nodara-NMS")
 	d.PageScript = "nodara.js"
 	d.Data = map[string]any{
-		"Nodes":     nodes,
-		"Events":    events,
-		"Unmapped":  unmapped,
-		"RESTReady": h.Env.NodaraRESTPass != "",
-		"Demo":      h.Env.MonitoringDemo,
-		"PollSec":   h.Env.NodaraPollActiveSec,
+		"Nodes":      nodes,
+		"Events":     events,
+		"Unmapped":   unmapped,
+		"RESTReady":  h.Env.NodaraRESTPass != "",
+		"Demo":       h.Env.MonitoringDemo,
+		"PollSec":    h.Env.NodaraPollActiveSec,
 		"StaleAfter": h.Env.NodaraStaleAfterPolls,
 	}
 	h.render(w, r, http.StatusOK, "admin/nodara.html", d)

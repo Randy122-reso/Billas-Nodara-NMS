@@ -27,7 +27,7 @@ type CronTask struct {
 func (s *CronService) Run(ctx context.Context, tokenIP string) (map[string]CronTask, error) {
 	tasks := map[string]CronTask{}
 	order := []string{"invoices", "isolir", "vouchers", "order_expire", "invoice_expire",
-		"backup", "logs", "captive_sessions", "nodara_cleanup", "router_backup"}
+		"backup", "logs", "captive_sessions", "nodara_cleanup", "router_backup", "nodara_collectors"}
 	for _, name := range order {
 		tasks[name] = s.runTask(ctx, name, tokenIP)
 	}
@@ -63,7 +63,7 @@ func (s *CronService) runTask(ctx context.Context, name, ip string) CronTask {
 		finalStatus = "skipped"
 	}
 	_, _ = s.DB.Write.ExecContext(ctx, `UPDATE job_state SET last_finished_at=?, last_status=?,
-		last_summary_json=? WHERE task_name=?`, support.NowStr(), finalStatus, string(sum), name)
+                last_summary_json=? WHERE task_name=?`, support.NowStr(), finalStatus, string(sum), name)
 
 	meta := fmt.Sprintf(`{"status":%q}`, finalStatus)
 	_ = s.S.Audit.Write(ctx, nil, "system", 0, ActCronTaskRan, "job_state", 0, name, ip)
@@ -112,15 +112,38 @@ func (s *CronService) execute(ctx context.Context, name string) CronTask {
 			return cronResult(name, err, nil)
 		}
 		n, _ := res.RowsAffected()
-		return CronTask{Name: name, Status: "ran", Summary: map[string]any{"deleted_events": n}}
+		// Retensi sampel Rx (ONU_RX_RETENTION_DAYS default 7) dan baris
+		// backup gagal lebih tua dari 90 hari (kontrak §12.11).
+		rxCut := support.FormatWaktu(support.Now().AddDate(0, 0, -s.Env.ONURxRetentionDays))
+		rxRes, _ := s.DB.Write.Exec(`DELETE FROM onu_rx_samples WHERE sampled_at < ?`, rxCut)
+		rxN, _ := rxRes.RowsAffected()
+		bkN, _ := s.S.Backups.CleanupExpired(ctx)
+		return CronTask{Name: name, Status: "ran", Summary: map[string]any{"deleted_events": n, "deleted_rx_samples": rxN, "deleted_failed_backups": bkN}}
 	case "router_backup":
-		// Backup konfigurasi RouterOS default OFF (kontrak Bab 4.11):
-		// FEATURE_ROUTER_BACKUP=false di rilis, implementasi lengkap fase
-		// pengerasan lapangan; cron ini hanya penanda jadwal saat flag ON.
+		// Backup konfigurasi RouterOS berflag OFF di rilis (kontrak §12.11):
+		// cron menjalankan yang jatuh tempo jadwal per router menurut Asia/Jakarta.
 		if !s.Env.FeatureRouterBackup {
 			return CronTask{Name: name, Status: "skipped", Reason: "flag_off"}
 		}
-		return CronTask{Name: name, Status: "skipped", Reason: "kolektor backup fase berikutnya"}
+		ran, err := s.S.Backups.RunDue(ctx)
+		return cronResult(name, err, map[string]any{"ran": ran})
+	case "nodara_collectors":
+		// Task tambahan (key ditambah, kontrak JSON tidak diganti): siklus
+		// kolektor Modul 11 — telemetri, walk OLT, ping endpoint, refresh
+		// engine status, dan dispatch outbox notifikasi.
+		if !s.Env.FeatureNodara {
+			return CronTask{Name: name, Status: "skipped", Reason: "flag_off"}
+		}
+		sum := map[string]any{}
+		telOK, telFail := s.S.Telemetry.PollAll(ctx)
+		sum["telemetry_ok"], sum["telemetry_fail"] = telOK, telFail
+		oltOK, oltFail := s.S.OLTs.PollAll(ctx)
+		sum["olt_ok"], sum["olt_fail"] = oltOK, oltFail
+		sum["endpoint_ping"] = s.S.Endpoints.PingAll(ctx)
+		s.S.Nodara.RefreshEngine(ctx)
+		n, _ := s.S.Notify.DispatchOutbox(ctx, 20)
+		sum["outbox_sent"] = n
+		return CronTask{Name: name, Status: "ran", Summary: sum}
 	}
 	return CronTask{Name: name, Status: "skipped", Reason: "task tidak dikenal"}
 }
@@ -137,10 +160,10 @@ func cronResult(name string, err error, summary map[string]any) CronTask {
 func (s *CronService) generateNextInvoices(ctx context.Context) (int, error) {
 	// Pelanggan active yang paid_until-nya dalam 7 hari dan belum punya invoice unpaid.
 	rows, err := s.DB.Read.QueryContext(ctx, `SELECT c.id, c.paid_until
-		FROM customers c
-		WHERE c.status='active' AND c.paid_until IS NOT NULL
-		  AND date(c.paid_until) <= date('now', '+7 days')
-		  AND NOT EXISTS (SELECT 1 FROM invoices i WHERE i.customer_id=c.id AND i.status='unpaid')`)
+                FROM customers c
+                WHERE c.status='active' AND c.paid_until IS NOT NULL
+                  AND date(c.paid_until) <= date('now', '+7 days')
+                  AND NOT EXISTS (SELECT 1 FROM invoices i WHERE i.customer_id=c.id AND i.status='unpaid')`)
 	if err != nil {
 		return 0, err
 	}
@@ -194,7 +217,7 @@ func (s *CronService) generateNextInvoices(ctx context.Context) (int, error) {
 func (s *CronService) runIsolir(ctx context.Context) (int, error) {
 	today := support.HariIni()
 	rows, err := s.DB.Read.QueryContext(ctx, `SELECT id, paid_until, service_guaranteed_until FROM customers
-		WHERE status='active' AND paid_until IS NOT NULL`)
+                WHERE status='active' AND paid_until IS NOT NULL`)
 	if err != nil {
 		return 0, err
 	}
@@ -238,7 +261,7 @@ func (s *CronService) runIsolir(ctx context.Context) (int, error) {
 		// 3. Skip data tidak konsisten.
 		var n int
 		if err := s.DB.Read.QueryRowContext(ctx, `SELECT COUNT(*) FROM invoices
-			WHERE customer_id=? AND status='paid' AND period_end > ?`, c.id, c.paidUntil).Scan(&n); err == nil && n > 0 {
+                        WHERE customer_id=? AND status='paid' AND period_end > ?`, c.id, c.paidUntil).Scan(&n); err == nil && n > 0 {
 			continue
 		}
 		tx, err := s.DB.Write.Begin()

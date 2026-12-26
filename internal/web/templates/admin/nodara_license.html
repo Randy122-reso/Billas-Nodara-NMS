@@ -1,0 +1,27 @@
+{{/* admin/nodara_license.html: lisensi opsional (admin, flag). */ -}}
+{{define "content"}}
+<div class="card">
+  <h1>Lisensi</h1>
+  <p>Lisensi opsional dan tidak pernah mematikan billing, monitoring existing, atau data (keputusan tertutup #26). Yang tertahan hanya penambahan router dan OLT baru melebihi kuota.</p>
+  <div class="table-scroll"><table class="data">
+    <tbody>
+      <tr><th>App ID</th><td>{{.Data.License.AppID}}</td></tr>
+      <tr><th>Status</th><td>{{.Data.License.Status}}</td></tr>
+      <tr><th>Tier</th><td>{{.Data.License.Tier}}</td></tr>
+      <tr><th>Kuota router</th><td>{{if .Data.License.MaxRouters}}{{.Data.License.MaxRouters}}{{else}}tanpa batas{{end}}</td></tr>
+      <tr><th>Kuota OLT</th><td>{{if .Data.License.MaxOLTs}}{{.Data.License.MaxOLTs}}{{else}}tanpa batas{{end}}</td></tr>
+      <tr><th>Berlaku sampai</th><td>{{.Data.License.ExpiresAt}}</td></tr>
+    </tbody>
+  </table></div>
+</div>
+<div class="card">
+  <h2>Aktivasi</h2>
+  <form method="post" action="/admin/nodara/license/activate">
+    <input type="hidden" name="_csrf" value="{{.CSRFToken}}">
+    <label>Payload JSON <input type="text" name="payload" required></label>
+    <label>Signature HMAC hex <input type="text" name="signature" required></label>
+    <button type="submit">Aktivasi</button>
+  </form>
+  <p>App ID beda dan kedaluwarsa ditolak dengan pesan umum yang sama (kontrak D40). Payload utuh dan tanda tangan tidak pernah dicetak.</p>
+</div>
+{{end}}

@@ -25,13 +25,13 @@ func RenderSnippets(in CalcInput, res CalcResult) SnippetSet {
 	if in.ServiceType == "queue" || in.QueueTarget != "" {
 		if validQueueTarget(in.QueueTarget) {
 			s.SimpleQueue = fmt.Sprintf("/queue/simple/add name=%q target=%s max-limit=%s burst-limit=%s burst-threshold=%s burst-time=%ds/%ds limit-at=%s priority=%d",
-					name, in.QueueTarget,
-					FormatQueueValue(res.Upload.MaxKbps, res.Download.MaxKbps),
-					FormatQueueValue(res.Upload.BurstKbps, res.Download.BurstKbps),
-					FormatQueueValue(res.Upload.ThresholdKbps, res.Download.ThresholdKbps),
-					in.BurstTimeSec, in.BurstTimeSec,
-					FormatQueueValue(res.Upload.LimitAtKbps, res.Download.LimitAtKbps),
-					in.Priority)
+				name, in.QueueTarget,
+				FormatQueueValue(res.Upload.MaxKbps, res.Download.MaxKbps),
+				FormatQueueValue(res.Upload.BurstKbps, res.Download.BurstKbps),
+				FormatQueueValue(res.Upload.ThresholdKbps, res.Download.ThresholdKbps),
+				in.BurstTimeSec, in.BurstTimeSec,
+				FormatQueueValue(res.Upload.LimitAtKbps, res.Download.LimitAtKbps),
+				in.Priority)
 		} else {
 			missing["queue_target"] = true
 		}

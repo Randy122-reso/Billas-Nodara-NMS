@@ -1,0 +1,26 @@
+{{/* admin/nodara_onus.html: daftar ONU lintas OLT dengan filter. */ -}}
+{{define "content"}}
+<div class="card">
+  <h1>ONU</h1>
+  <p>Filter: <a href="/admin/nodara/onus">semua</a> · <a href="/admin/nodara/onus?status=online">online</a> · <a href="/admin/nodara/onus?status=offline">offline</a></p>
+</div>
+<div class="card">
+  <div class="table-scroll"><table class="data">
+    <thead><tr><th>ID</th><th>OLT</th><th>Index</th><th>Nama</th><th>Status</th><th>Rx</th><th>Rx State</th><th>Pelanggan</th><th>Link</th><th>Terlihat</th></tr></thead>
+    <tbody>
+    {{range .Data.ONUS}}
+      <tr>
+        <td><a href="/admin/nodara/onus/{{.id}}">{{.id}}</a></td>
+        <td>{{.olt_nama}}</td><td>{{.onu_index}}</td><td>{{.name}}</td>
+        <td>{{.status}}</td>
+        <td>{{if .rx_dbm}}{{.rx_dbm}} dBm{{else}}—{{end}}</td>
+        <td>{{.rx_state}}</td>
+        <td>{{.customer_nama}}</td><td>{{.link_source}}</td><td>{{.last_seen_at}}</td>
+      </tr>
+    {{else}}
+      <tr><td colspan="10">Belum ada ONU.</td></tr>
+    {{end}}
+    </tbody>
+  </table></div>
+</div>
+{{end}}

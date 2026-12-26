@@ -13,42 +13,43 @@ import (
 var schemaFS embed.FS
 
 // userVersionKnown adalah skema yang dikenal binary ini (Bab 11.3).
-const userVersionKnown = 1
+const userVersionKnown = 2
 
 var seedSettings = map[string]string{
-	"features.persistent_account":          "false",
-	"features.pppoe_qris_unique":           "true",
-	"features.wifi_captive_portal":         "true",
-	"features.webhook_simulator":           "false",
-	"features.api_tester":                  "false",
-	"features.qris_dynamic_poster":         "true",
-	"features.qris_notification_listener":  "false",
-	"features.burstcalc":                   "true",
-	"features.nodara":                      "true",
-	"nodara.status_down_percent":           "75",
-	"nodara.status_warn_percent":           "50",
-	"nodara.status_down_min_customers":     "3",
-	"nodara.status_hold_sec":               "20",
-	"nodara.notify_enabled":                "true",
-	"nodara.notify_cooldown_sec":           "900",
-	"nodara.geocode_enabled":               "true",
-	"features.telemetry":                   "true",
-	"features.olt_snmp":                    "true",
-	"features.static_endpoints":            "true",
-	"features.monitoring_ping":             "true",
-	"monitoring.rx_warn_dbm":               "-25",
-	"monitoring.rx_los_dbm":                "-27",
-	"monitoring.ping_sites":                "[]",
-	"monitoring.sound_enabled":             "false",
-	"qris.fixed_code_enabled":              "true",
-	"qris.claim_enabled":                   "true",
-	"site.brand_name":                      "R.NET WIFI",
-	"site.wifi_brand_name":                 "RTRWNET",
+	"features.persistent_account":         "false",
+	"features.pppoe_qris_unique":          "true",
+	"features.wifi_captive_portal":        "true",
+	"features.webhook_simulator":          "false",
+	"features.api_tester":                 "false",
+	"features.qris_dynamic_poster":        "true",
+	"features.qris_notification_listener": "false",
+	"features.burstcalc":                  "true",
+	"features.nodara":                     "true",
+	"nodara.status_down_percent":          "75",
+	"nodara.status_warn_percent":          "50",
+	"nodara.status_down_min_customers":    "3",
+	"nodara.status_hold_sec":              "20",
+	"nodara.notify_enabled":               "true",
+	"nodara.notify_cooldown_sec":          "900",
+	"nodara.geocode_enabled":              "true",
+	"features.telemetry":                  "true",
+	"features.olt_snmp":                   "true",
+	"features.static_endpoints":           "true",
+	"features.monitoring_ping":            "true",
+	"monitoring.rx_warn_dbm":              "-25",
+	"monitoring.rx_los_dbm":               "-27",
+	"monitoring.ping_sites":               "[]",
+	"monitoring.sound_enabled":            "false",
+	"qris.fixed_code_enabled":             "true",
+	"qris.claim_enabled":                  "true",
+	"site.brand_name":                     "R.NET WIFI",
+	"site.wifi_brand_name":                "RTRWNET",
 }
 
 var seedJobState = []string{
 	"invoices", "isolir", "vouchers", "order_expire", "invoice_expire",
 	"backup", "logs", "captive_sessions", "nodara_cleanup", "router_backup",
+	"nodara_collectors",
 }
 
 var seedBurstPresets = []struct {
@@ -63,7 +64,8 @@ var seedBurstPresets = []struct {
 }
 
 // Migrate menjalankan DDL + seed dalam 1 transaksi, idempotent,
-// lalu menyetel PRAGMA user_version = 1 (Bab 11.3).
+// lalu menyetel PRAGMA user_version = 2 (Bab 11.3; v2 rebuild sessions
+// agar role operator diizinkan CHECK user_type).
 func Migrate(db *DB) error {
 	// Cek user_version sebelum apa pun: binary lama tidak boleh menulis
 	// database skema lebih baru.
@@ -144,6 +146,47 @@ func Migrate(db *DB) error {
 
 	if _, err := tx.ExecContext(ctx, `PRAGMA user_version = 1`); err != nil {
 		return fmt.Errorf("set user_version: %w", err)
+	}
+
+	// v2 (2026-12-26): CHECK user_type tabel sessions lama tidak memuat role
+	// operator sehingga login operator gagal diam-diam. Tabel dibangun ulang
+	// additif dengan data utuh; session aktif valid tetap dijaga.
+	var uv2 int
+	_ = tx.QueryRowContext(ctx, `PRAGMA user_version`).Scan(&uv2)
+	if uv2 < 2 {
+		if _, err := tx.ExecContext(ctx, `ALTER TABLE sessions RENAME TO sessions_v1`); err != nil {
+			return fmt.Errorf("rename sessions: %w", err)
+		}
+		if _, err := tx.ExecContext(ctx, `CREATE TABLE IF NOT EXISTS sessions (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  token_hash TEXT NOT NULL UNIQUE,
+  user_type TEXT NOT NULL CHECK (user_type IN ('admin','operator','viewer','customer')),
+  user_id INTEGER NOT NULL,
+  csrf_token_hash TEXT NOT NULL,
+  ingress TEXT NOT NULL DEFAULT 'public' CHECK (ingress IN ('public','zerotier','lan','tailscale')),
+  ip_address TEXT NOT NULL DEFAULT '',
+  user_agent TEXT NOT NULL DEFAULT '',
+  expires_at TEXT NOT NULL,
+  last_seen_at TEXT NOT NULL,
+  created_at TEXT NOT NULL
+)`); err != nil {
+			return fmt.Errorf("rebuild sessions: %w", err)
+		}
+		if _, err := tx.ExecContext(ctx, `INSERT INTO sessions
+			(id, token_hash, user_type, user_id, csrf_token_hash, ingress, ip_address, user_agent,
+			 expires_at, last_seen_at, created_at)
+			SELECT id, token_hash,
+				CASE user_type WHEN 'admin' THEN 'admin' WHEN 'viewer' THEN 'viewer' WHEN 'customer' THEN 'customer' END,
+				user_id, csrf_token_hash, ingress, ip_address, user_agent, expires_at, last_seen_at, created_at
+			FROM sessions_v1`); err != nil {
+			return fmt.Errorf("migrate sessions: %w", err)
+		}
+		if _, err := tx.ExecContext(ctx, `DROP TABLE sessions_v1`); err != nil {
+			return fmt.Errorf("drop sessions_v1: %w", err)
+		}
+		if _, err := tx.ExecContext(ctx, `PRAGMA user_version = 2`); err != nil {
+			return fmt.Errorf("set user_version 2: %w", err)
+		}
 	}
 
 	return tx.Commit()

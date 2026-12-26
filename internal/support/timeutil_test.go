@@ -8,11 +8,11 @@ import (
 
 func TestRupiah(t *testing.T) {
 	cases := map[int64]string{
-		150015: "Rp150.015",
-		0:      "Rp0",
-		15000:  "Rp15.000",
+		150015:  "Rp150.015",
+		0:       "Rp0",
+		15000:   "Rp15.000",
 		1000000: "Rp1.000.000",
-		999:    "Rp999",
+		999:     "Rp999",
 	}
 	for in, want := range cases {
 		if got := Rupiah(in); got != want {

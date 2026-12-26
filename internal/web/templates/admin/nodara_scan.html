@@ -1,0 +1,43 @@
+{{/* admin/nodara_scan.html: hasil scan/deepscan/diag (hasil tidak disimpan). */ -}}
+{{define "content"}}
+<div class="card">
+  <h1>Hasil Scan OLT</h1>
+  <p>Hasil tidak disimpan kecuali admin menyimpan pemetaan OID-nya sebagai custom_oid_json (kontrak §12.11).</p>
+</div>
+{{if .Data.Probes}}
+<div class="card">
+  <div class="table-scroll"><table class="data">
+    <thead><tr><th>Profil</th><th>Label</th><th>Menjawab</th><th>Jumlah OID</th><th>Sampel</th><th>Error</th></tr></thead>
+    <tbody>
+    {{range .Data.Probes}}
+      <tr><td>{{.ProfileKey}}</td><td>{{.Label}}</td><td>{{if .Responds}}ya{{else}}tidak{{end}}</td><td>{{.OIDCount}}</td><td><code>{{.Sample}}</code></td><td>{{.MaskedError}}</td></tr>
+    {{end}}
+    </tbody>
+  </table></div>
+</div>
+{{end}}
+{{if .Data.Subtrees}}
+<div class="card">
+  <div class="table-scroll"><table class="data">
+    <thead><tr><th>Subtree</th><th>Jumlah</th><th>Sampel OID</th><th>Nilai Sampel</th></tr></thead>
+    <tbody>
+    {{range .Data.Subtrees}}
+      <tr><td><code>{{.OID}}</code></td><td>{{.Count}}</td><td><code>{{.SampleOID}}</code></td><td><code>{{.SampleValue}}</code></td></tr>
+    {{end}}
+    </tbody>
+  </table></div>
+</div>
+{{end}}
+{{if .Data.Diag}}
+<div class="card">
+  <div class="table-scroll"><table class="data">
+    <tbody>
+      <tr><th>sysName</th><td>{{.Data.Diag.SysInfo.SysName}}</td></tr>
+      <tr><th>sysDescr</th><td>{{.Data.Diag.SysInfo.SysDescr}}</td></tr>
+      <tr><th>Profil</th><td>{{.Data.Diag.ProfilKey}} ({{.Data.Diag.VerifiedLabel}})</td></tr>
+      <tr><th>ONU terbaca</th><td>{{.Data.Diag.ONUCount}}</td></tr>
+    </tbody>
+  </table></div>
+</div>
+{{end}}
+{{end}}

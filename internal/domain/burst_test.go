@@ -463,8 +463,8 @@ func TestBurstPresets(t *testing.T) {
 		t.Fatalf("builtin kurang: %d", len(presets))
 	}
 	in := burst.CalcInput{SnippetName: "PAKET-5M-10M", ServiceType: "any",
-		Upload: burst.DirectionInput{MaxKbps: 5000, BurstRatioPct: 200},
-		Download: burst.DirectionInput{MaxKbps: 10000, BurstRatioPct: 200},
+		Upload:       burst.DirectionInput{MaxKbps: 5000, BurstRatioPct: 200},
+		Download:     burst.DirectionInput{MaxKbps: 10000, BurstRatioPct: 200},
 		ThresholdPct: 75, LimitAtPct: 50, BurstTimeSec: 8, Priority: 8}
 	if _, err := s.Burst.SaveUserPreset(ctx, in, 0, ""); err == nil {
 		t.Errorf("nama sama case-insensitive harus ditolak")
@@ -489,8 +489,8 @@ func TestBurstPresets(t *testing.T) {
 func TestBurstSavePackageRate(t *testing.T) {
 	_, s, routerID, pkgID := setupBurst(t)
 	in := burst.CalcInput{SnippetName: "paket-5m-10m", ServiceType: "pppoe",
-		Upload: burst.DirectionInput{MaxKbps: 5000, BurstRatioPct: 200},
-		Download: burst.DirectionInput{MaxKbps: 10000, BurstRatioPct: 200},
+		Upload:       burst.DirectionInput{MaxKbps: 5000, BurstRatioPct: 200},
+		Download:     burst.DirectionInput{MaxKbps: 10000, BurstRatioPct: 200},
 		ThresholdPct: 75, LimitAtPct: 50, BurstTimeSec: 8, Priority: 8}
 	res, _ := burst.Calc(in)
 	if _, err := s.Burst.SavePackageRate(context.Background(), pkgID, in, res.ResultID, 1, ""); err != nil {

@@ -1,0 +1,49 @@
+{{/* admin/nodara_onu_detail.html: detail ONU + tautan web + aksi. */ -}}
+{{define "content"}}
+<div class="card">
+  <h1>ONU</h1>
+  <div class="table-scroll"><table class="data">
+    <tbody>
+    {{range .Data.ONUS}}
+      <tr><th>ID</th><td>{{.id}}</td></tr>
+      <tr><th>OLT</th><td>{{.olt_nama}} ({{.olt_id}})</td></tr>
+      <tr><th>Index</th><td>{{.onu_index}}</td></tr>
+      <tr><th>Nama</th><td>{{.name}}</td></tr>
+      <tr><th>SN / MAC</th><td>{{.sn}} / {{.mac}}</td></tr>
+      <tr><th>Status</th><td>{{.status}}</td></tr>
+      <tr><th>Rx</th><td>{{if .rx_dbm}}{{.rx_dbm}} dBm{{else}}—{{end}} ({{.rx_state}})</td></tr>
+      <tr><th>IP</th><td>{{.ip_address}}</td></tr>
+      <tr><th>Pelanggan</th><td>{{.customer_nama}} (link: {{.link_source}})</td></tr>
+      <tr><th>Terlihat</th><td>{{.last_seen_at}}</td></tr>
+    {{else}}
+      <tr><td colspan="2">ONU tidak ditemukan.</td></tr>
+    {{end}}
+    </tbody>
+  </table></div>
+</div>
+<div class="card">
+  <h2>Hubungkan ke pelanggan</h2>
+  {{range .Data.ONUS}}
+  <form method="post" action="/admin/nodara/onus/{{.id}}/link">
+    <input type="hidden" name="_csrf" value="{{$.CSRFToken}}">
+    <label>Customer ID <input type="number" name="customer_id" min="1" required></label>
+    <button type="submit">Link manual</button>
+  </form>
+  <form method="post" action="/admin/nodara/onus/{{.id}}/unlink">
+    <input type="hidden" name="_csrf" value="{{$.CSRFToken}}">
+    <button type="submit">Lepas link</button>
+  </form>
+  {{if $.Data.RebootOn}}
+  <h2>Reboot ONU (berflag)</h2>
+  <form method="post" action="/admin/nodara/onus/{{.id}}/reboot">
+    <input type="hidden" name="_csrf" value="{{$.CSRFToken}}">
+    <label>Ketik ulang nama atau serial number sebagai konfirmasi <input type="text" name="confirm" required></label>
+    <button type="submit">Kirim reboot</button>
+  </form>
+  <p>Sukses SNMP berarti perintah diterima OLT, bukan bukti ONU hidup lagi — status berikutnya tetap dari walk.</p>
+  {{else}}
+  <p class="flash err">FEATURE_ONU_REBOOT=false — reboot nonaktif.</p>
+  {{end}}
+  {{end}}
+</div>
+{{end}}

@@ -12,11 +12,11 @@ import (
 var ErrBodyTerlaluBesar = errors.New("body terlalu besar")
 
 // ClientIP menentukan IP klien sesuai kontrak Bab 16:
-// - Di belakang cloudflared: CF-Connecting-IP hanya dipercaya jika request
-//   datang dari network container tunnel (trustedProxy true).
-// - Di belakang Tailscale Funnel: X-Forwarded-For hanya dipercaya jika
-//   request datang dari container/host Tailscale (trustedProxy true).
-// - Jalur ZeroTier dan akses langsung: source IP TCP, header tidak dipercaya.
+//   - Di belakang cloudflared: CF-Connecting-IP hanya dipercaya jika request
+//     datang dari network container tunnel (trustedProxy true).
+//   - Di belakang Tailscale Funnel: X-Forwarded-For hanya dipercaya jika
+//     request datang dari container/host Tailscale (trustedProxy true).
+//   - Jalur ZeroTier dan akses langsung: source IP TCP, header tidak dipercaya.
 func ClientIP(r *http.Request, trustedProxy bool) string {
 	if trustedProxy {
 		if cf := strings.TrimSpace(r.Header.Get("CF-Connecting-IP")); cf != "" {

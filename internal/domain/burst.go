@@ -793,8 +793,8 @@ func rateToAny(f burst.RateFields) map[string]any {
 		"rx_burst": f.RxBurst, "tx_burst": f.TxBurst,
 		"rx_threshold": f.RxThreshold, "tx_threshold": f.TxThreshold,
 		"burst_time_rx": f.BurstTimeRx, "burst_time_tx": f.BurstTimeTx,
-		"priority":      f.Priority,
-		"rx_limit_at":   f.RxLimitAt, "tx_limit_at": f.TxLimitAt,
+		"priority":    f.Priority,
+		"rx_limit_at": f.RxLimitAt, "tx_limit_at": f.TxLimitAt,
 	}
 }
 
@@ -805,7 +805,7 @@ func queueToAny(q burst.QueueFields) map[string]any {
 		"burst_thr_rx": q.BurstThrRx, "burst_thr_tx": q.BurstThrTx,
 		"burst_time_rx": q.BurstTimeRx, "burst_time_tx": q.BurstTimeTx,
 		"limit_at_rx": q.LimitAtRx, "limit_at_tx": q.LimitAtTx,
-		"priority":    q.Priority,
+		"priority": q.Priority,
 	}
 }
 
@@ -950,7 +950,7 @@ func (s *BurstService) ListJournal(ctx context.Context, kind string, limit int) 
 			"client_request_id": cri.String, "result_id": resID.String,
 			"package_id": pkg.Int64, "router_id": rid.Int64,
 			"target_kind": tk.String, "target_routeros_id": tid.String, "target_name": tn.String,
-			"error_message":        em.String, "restore_of_id": restoreOf.Int64,
+			"error_message": em.String, "restore_of_id": restoreOf.Int64,
 			"previous_fields_json": jsonOrNull(prev), "applied_fields_json": jsonOrNull(app),
 			"created_at": created.String, "finished_at": finished.String,
 		})
@@ -981,7 +981,7 @@ func (s *BurstService) GetJournal(ctx context.Context, id int64) (map[string]any
 		"client_request_id": j.ClientRequestID, "result_id": j.ResultID,
 		"package_id": j.PackageID.Int64, "router_id": j.RouterID.Int64,
 		"target_kind": j.TargetKind.String, "target_routeros_id": j.TargetRouterOSID,
-		"target_name": j.TargetName,
+		"target_name":          j.TargetName,
 		"previous_fields_json": jsonOrNull(j.PreviousFields),
 		"applied_fields_json":  jsonOrNull(j.AppliedFields),
 		"previous_raw_json":    jsonOrNull(j.PreviousRaw),
