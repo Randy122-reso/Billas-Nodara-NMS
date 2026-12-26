@@ -139,8 +139,17 @@ agar CHECK `user_type` mengizinkan role `operator`; migrate idempotent.
 ```bash
 go build ./...   # 1 binary
 go vet ./...     # bersih
-go test ./...    # unit + integrasi; bukti per fase di docs/STATUS-IMPLEMENTASI.md
+go test ./...    # unit + integrasi (8 paket ber-test); bukti per fase di docs/STATUS-IMPLEMENTASI.md
 ```
+
+Rilis 0.4.0 (2026-12-26) menambah 45+ test kontrak Bab 18.1/18.2 in-process —
+alokasi saldo §12.4, isolir cron, signature 5 provider, CSRF/rate-limit/
+session/HSTS, walk OLT + ambang Rx dari settings, denominator snapshot,
+import CSV, outbox dedup/cooldown, SSE hub, backup restore, cron job_state,
+demo tanpa tulis DB — dan memperbaiki temuan audit fresh clone: build gagal
+(duplikat `demoSnapshotData`), bug keamanan CSRF (`csrfOK` kini membandingkan
+token yang dikirim), dan ambang Rx walk OLT kini mengikuti settings.
+Rekonsiliasi tick per item: `docs/STATUS-IMPLEMENTASI.md`.
 
 Spike perangkat nyata (RouterOS API lab, REST `nodara-read`, OLT SNMP walk, QRIS
 ter-scan 2 aplikasi, restore drill, ZeroTier §17.8.6) dicatat **menunggu perangkat**.
