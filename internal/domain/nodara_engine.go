@@ -558,6 +558,7 @@ func (s *NodaraService) RefreshEngine(ctx context.Context) {
 				oldEp := old.episodeKey
 				newState.episodeKey = ""
 				newState.downSince = sql.NullString{}
+				newState.candidateSince = sql.NullString{}
 				pesan := fmt.Sprintf("Node %s (%s) pulih: %d dari %d pelanggan offline (%d%%)",
 					n.Nama, n.Kode, a.offline, a.eligible, ns.PersenOffline)
 				evID := s.insertEvent(ctx, n.RouterID, id, 0, 0, 0, 0, "node_pulih", "info", pesan, a.offline, a.eligible, oldEp)
