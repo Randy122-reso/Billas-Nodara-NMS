@@ -234,6 +234,8 @@ func oltOIDJSONPrefix() string {
 func TestOLTWalkDiff(t *testing.T) {
 	s, routerID := newNodaraTestService(t)
 	oltID := buatOLT(t, s, routerID)
+	resetOLTStateFor(oltID)
+	t.Cleanup(func() { resetOLTStateFor(oltID) })
 	fake := &fakeOLTClient{readings: []monitoring.ONUReading{
 		{Index: "1", SN: "HSGQ123", MAC: "AA:BB:CC:DD:EE:FF", Name: "ONU-1", Online: true,
 			RxDbmX10: intPtr(-240), TxDbmX10: intPtr(-200), DistanceM: intPtr(1200)},
@@ -316,6 +318,8 @@ func TestOLTWalkDiff(t *testing.T) {
 func TestOLTWalkGagalEpisode(t *testing.T) {
 	s, routerID := newNodaraTestService(t)
 	oltID := buatOLT(t, s, routerID)
+	resetOLTStateFor(oltID)
+	t.Cleanup(func() { resetOLTStateFor(oltID) })
 	fake := &fakeOLTClient{readings: []monitoring.ONUReading{
 		{Index: "1", SN: "SN1", Name: "ONU-1", Online: true, RxDbmX10: intPtr(-240)},
 	}}
@@ -362,6 +366,8 @@ var errWalkFake error = errWalkFakeT{}
 func TestOLTKorelasiMAC(t *testing.T) {
 	s, routerID := newNodaraTestService(t)
 	oltID := buatOLT(t, s, routerID)
+	resetOLTStateFor(oltID)
+	t.Cleanup(func() { resetOLTStateFor(oltID) })
 	// Customer dengan caller_id MAC unik.
 	rid := routerID
 	custID, err := s.Customers.Create(context.Background(), CustomerForm{
@@ -431,6 +437,8 @@ func TestOLTValidateCustomOID(t *testing.T) {
 func TestOLTRebootONUBerflag(t *testing.T) {
 	s, routerID := newNodaraTestService(t)
 	oltID := buatOLT(t, s, routerID)
+	resetOLTStateFor(oltID)
+	t.Cleanup(func() { resetOLTStateFor(oltID) })
 	s.Env.FeatureONUReboot = false
 	fake := &fakeOLTClient{readings: []monitoring.ONUReading{
 		{Index: "1", SN: "SN-REBOOT", Name: "ONU-R", Online: true, RxDbmX10: intPtr(-240)},
